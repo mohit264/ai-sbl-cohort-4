@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="VoidInfinity GitGraph L02: inspect conflict stages, preserve semantic intent, repair rejected pushes, and recover retained commits with production-scale concurrency and evidence boundaries.">
+<title>GRA-L02 — Conflicts, Rejected Pushes, and Safe Recovery | VoidInfinity</title>
+<style>
+:root{--bg:#191817;--fg:#f2efe9;--sub:#b3ada2;--muted:#8f897f;--line:#39352f;--panel:#211f1b;--panel2:#141311;--accent:#d88768;--accent-dim:#8d5742;--soft:rgba(216,135,104,.12);--good:#a8c293;--bad:#e18470;--blue:#9db8d1;--radius:18px;--max:1120px;--ease:cubic-bezier(.16,1,.3,1)}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:90px}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Arial,sans-serif;-webkit-font-smoothing:antialiased}a{color:var(--fg);text-decoration-color:var(--accent);text-underline-offset:4px}a:hover{color:var(--accent)}button,input,textarea{font:inherit}button{cursor:pointer}button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:4px}::selection{background:var(--accent);color:#171210}.wrap{width:min(var(--max),calc(100% - 48px));margin-inline:auto}.reading-progress{position:fixed;z-index:1000;top:0;left:0;width:0;height:3px;background:var(--accent)}.nav{position:sticky;top:0;z-index:900;background:rgba(25,24,23,.93);backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}.nav-inner{display:flex;align-items:center;justify-content:space-between;gap:22px;min-height:62px}.brand{font-size:13px;font-weight:850;letter-spacing:.04em;white-space:nowrap}.brand span{color:var(--accent)}.navlinks{display:flex;gap:16px;overflow:auto;white-space:nowrap;font-size:12px;color:var(--sub)}.navlinks a{text-decoration:none;color:var(--sub);padding:10px 0}.navlinks a:hover{color:var(--fg)}.hero{padding:88px 0 76px;border-bottom:1px solid var(--line);background:radial-gradient(ellipse at 82% 8%,rgba(216,135,104,.13),transparent 36%),linear-gradient(180deg,#1d1b18,var(--bg))}.eyebrow{margin:0 0 14px;color:var(--accent);text-transform:uppercase;letter-spacing:.13em;font-size:11px;font-weight:850}.hero h1{max-width:950px;font-size:clamp(42px,7.6vw,84px);line-height:1.01;letter-spacing:-.045em;margin:0 0 24px}.hero h1 em{font-style:normal;color:var(--accent)}.lead{max-width:800px;color:var(--sub);font-size:clamp(17px,2vw,21px);line-height:1.65}.promise{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;margin-top:42px;background:var(--line);border:1px solid var(--line)}.promise article{background:var(--panel2);padding:20px}.promise strong{display:block;font-size:14px;margin-bottom:6px}.promise p{margin:0;color:var(--sub);font-size:13px}.note{padding:18px 20px;border-left:3px solid var(--accent);background:var(--soft);color:var(--fg);margin:28px 0}.note p:last-child{margin-bottom:0}.section{padding:78px 0;border-bottom:1px solid var(--line)}.section.alt{background:var(--panel2)}h2{font-size:clamp(30px,4.6vw,50px);line-height:1.1;letter-spacing:-.03em;margin:0 0 18px;max-width:900px}h3{font-size:21px;line-height:1.25;margin:0 0 12px}h4{font-size:16px;margin:0 0 7px}p{margin:0 0 16px}.section-intro{color:var(--sub);max-width:820px;font-size:17px}.small{font-size:13px;color:var(--sub)}.grid{display:grid;gap:14px}.grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}.grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}.card{border:1px solid var(--line);background:var(--panel);padding:22px;border-radius:14px;min-width:0}.card p:last-child{margin-bottom:0}.card p{color:var(--sub)}.card .kicker{font-size:11px;text-transform:uppercase;letter-spacing:.11em;color:var(--accent);font-weight:850;margin-bottom:8px}.num{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;border:1px solid var(--accent-dim);color:var(--accent);font-size:13px;font-weight:800;margin-bottom:12px}.flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:30px 0}.flowstep{position:relative;border:1px solid var(--line);background:#11100e;padding:17px 13px;border-radius:12px;min-height:123px;text-align:left;color:var(--fg)}.flowstep::after{content:"→";position:absolute;right:-12px;top:40%;z-index:2;color:var(--accent);font-weight:900}.flowstep:last-child::after{content:""}.flowstep strong{display:block;font-size:14px;margin-bottom:5px}.flowstep span{display:block;font-size:12px;line-height:1.45;color:var(--sub)}.flowstep[aria-pressed="true"]{border-color:var(--accent);background:var(--soft)}.detailpanel{margin-top:14px;border:1px solid var(--accent-dim);background:#100e0c;padding:24px;border-radius:14px;min-height:170px}.detailpanel .label{font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--accent);font-weight:850}.detailpanel p{color:var(--sub)}.detailpanel .example{padding:13px 15px;margin-top:12px;border-left:2px solid var(--accent);background:var(--soft);color:var(--fg)}.evidence-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);margin-top:30px}.evidence{display:flex;flex-direction:column;align-items:flex-start;gap:10px;border:0;text-align:left;padding:22px;background:var(--panel);color:var(--fg);min-height:180px}.evidence .tag{font-size:10px;color:var(--accent);letter-spacing:.1em;font-weight:850;text-transform:uppercase}.evidence p{color:var(--sub);font-size:13px;margin:0}.evidence .reveal{display:none;padding-top:10px;border-top:1px dashed var(--line);color:var(--fg)}.evidence[aria-pressed="true"]{background:var(--soft);box-shadow:inset 0 0 0 1px var(--accent)}.evidence[aria-pressed="true"] .reveal{display:block}.status{padding:15px 18px;border-left:2px solid var(--accent);background:#100e0c;color:var(--sub);margin-top:18px;min-height:56px}.status strong{color:var(--fg)}.fourstage{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);margin:28px 0}.fourstage button{border:0;text-align:left;background:var(--panel);color:var(--fg);padding:20px;min-height:150px}.fourstage button[aria-pressed="true"]{background:var(--soft);box-shadow:inset 0 3px var(--accent)}.fourstage button .number{display:block;color:var(--accent);font-size:11px;font-weight:850;letter-spacing:.1em;margin-bottom:10px}.fourstage button span:last-child{display:block;color:var(--sub);font-size:13px;margin-top:7px}.controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:32px}.control-card{border:1px solid var(--line);background:var(--panel);border-radius:14px;overflow:hidden}.control-head{display:flex;gap:14px;padding:20px 20px 0;align-items:flex-start}.control-head .num{flex:none}.control-head p{font-size:13px;color:var(--sub);margin-bottom:0}.control-body{padding:15px 20px 22px}.control-body p{font-size:14px;color:var(--sub)}.control-body ul{padding-left:19px;margin:10px 0 16px}.control-body li{margin:6px 0;color:var(--sub);font-size:14px}.split{display:grid;grid-template-columns:1fr 1fr;gap:10px}.mini{padding:13px;background:#11100e;border-radius:10px;border:1px solid var(--line)}.mini strong{font-size:12px;display:block;color:var(--fg);margin-bottom:5px}.mini p{font-size:12px;margin:0}.table-wrap{overflow-x:auto;margin-top:26px}table{width:100%;border-collapse:collapse;min-width:650px}th,td{padding:14px 15px;border-bottom:1px solid var(--line);vertical-align:top;text-align:left}th{color:var(--accent);font-size:11px;text-transform:uppercase;letter-spacing:.09em}td{color:var(--sub);font-size:14px}td:first-child{color:var(--fg);font-weight:750}.code{font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#0e0d0b;border:1px solid var(--line);color:#f4e7da;border-radius:10px;padding:16px;overflow-wrap:anywhere}.term{color:var(--accent);font-weight:800}.callout-good{border-left:3px solid var(--good);padding:16px 18px;background:rgba(168,194,147,.08);margin:18px 0}.callout-warn{border-left:3px solid var(--bad);padding:16px 18px;background:rgba(225,132,112,.08);margin:18px 0}.steps{counter-reset:step;display:grid;gap:10px;margin-top:25px}.step{counter-increment:step;display:grid;grid-template-columns:46px 1fr;gap:15px;padding:17px;background:var(--panel);border:1px solid var(--line);border-radius:12px}.step::before{content:counter(step,decimal-leading-zero);color:var(--accent);font-weight:900;font-size:13px;padding-top:3px}.step p{color:var(--sub);margin:0;font-size:14px}.step strong{display:block;margin-bottom:5px}.contract{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:28px}.contract details,.glossary details{border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:0 17px}.contract summary,.glossary summary{cursor:pointer;padding:17px 25px 17px 0;font-weight:750;position:relative;list-style:none}.contract summary::-webkit-details-marker,.glossary summary::-webkit-details-marker{display:none}.contract summary::after,.glossary summary::after{content:"+";position:absolute;right:0;color:var(--accent);font-size:21px;top:12px}.contract details[open] summary::after,.glossary details[open] summary::after{content:"−"}.contract details p{font-size:14px;color:var(--sub)}.evidence-pill{font-size:12px;color:var(--accent);border-top:1px dashed var(--line);padding-top:12px;margin-top:10px}.quiz{border:1px solid var(--accent-dim);padding:26px;border-radius:16px;background:linear-gradient(150deg,#211c17,#11100e);margin-top:26px}.quiz+.quiz{margin-top:15px}.options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:18px}.option{border:1px solid var(--line);border-radius:10px;background:#11100e;padding:14px;text-align:left;color:var(--fg);font-size:14px}.option:hover{border-color:var(--accent)}.option[disabled]{cursor:default;opacity:.8}.option.correct{border-color:var(--good);background:rgba(168,194,147,.12)}.option.incorrect{border-color:var(--bad);background:rgba(225,132,112,.12)}.answer{display:none;margin-top:16px;padding:15px 17px;background:#0e0d0b;border-left:3px solid var(--accent);color:var(--sub)}.answer.show{display:block}.answer strong{color:var(--fg)}.glossary-tools{display:flex;gap:12px;align-items:center;margin:25px 0 16px}.glossary-tools input{width:min(440px,100%);background:#100e0c;border:1px solid var(--line);border-radius:10px;color:var(--fg);padding:13px 15px}.glossary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.glossary details{padding-inline:15px}.glossary summary{font-size:14px}.glossary details p{font-size:13px;color:var(--sub);margin:0 0 16px}.source-list{display:grid;gap:12px;list-style:none;padding:0}.source-list li{padding:15px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}.source-list a{font-weight:750}.source-list p{margin:6px 0 0;color:var(--sub);font-size:13px}.exit{max-width:820px}.exit textarea{display:block;width:100%;min-height:105px;margin:16px 0;padding:14px;background:#100e0c;border:1px solid var(--line);border-radius:10px;color:var(--fg)}.btn{border:1px solid var(--accent-dim);border-radius:999px;background:var(--soft);color:var(--fg);padding:10px 16px;font-weight:750;font-size:13px}.btn:hover{background:rgba(216,135,104,.22)}.footer{padding:35px 0 55px;color:var(--sub);font-size:12px}.footer-inner{display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap}.footer strong{color:var(--fg)}
+@media(max-width:850px){.nav-inner{align-items:flex-start;padding-top:10px;padding-bottom:8px;flex-direction:column;gap:4px}.navlinks{max-width:100%;width:100%}.hero{padding-top:60px}.promise,.grid.three,.evidence-grid{grid-template-columns:1fr}.flow{grid-template-columns:1fr}.flowstep{min-height:0;padding:14px}.flowstep::after{content:"↓";right:14px;top:auto;bottom:-17px}.flowstep:last-child::after{content:""}.fourstage{grid-template-columns:repeat(2,minmax(0,1fr))}.controls,.grid.two,.contract,.glossary{grid-template-columns:1fr}.section{padding:60px 0}.options{grid-template-columns:1fr}}
+@media(max-width:500px){.wrap{width:min(var(--max),calc(100% - 32px))}.hero h1{font-size:42px}.fourstage{grid-template-columns:1fr}.split{grid-template-columns:1fr}.card{padding:18px}.control-head{padding:18px 18px 0}.control-body{padding:12px 18px 18px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+</style>
+<style>
+footer .lesson-pager {
+  display: flex;
+  width: min(1160px, 100%);
+  margin: 20px auto 0;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+footer .lesson-pager a,
+footer .lesson-pager span.pager-next,
+footer .lesson-pager span:first-child {
+  flex: 1 1 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 20px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  color: var(--fg);
+  transition: border-color .25s var(--ease), background .25s var(--ease);
+}
+footer .lesson-pager a:hover {
+  border-color: var(--accent);
+  background: #241f1a;
+}
+footer .pager-dir {
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+footer .pager-title {
+  font-size: 14px;
+  font-weight: 700;
+}
+footer .lesson-pager .pager-next {
+  text-align: right;
+  align-items: flex-end;
+}
+footer .lesson-pager .is-disabled {
+  opacity: .4;
+  pointer-events: none;
+}
+@media (max-width: 620px) {
+  footer .lesson-pager a,
+  footer .lesson-pager span.pager-next,
+  footer .lesson-pager span:first-child {
+    flex: 1 1 100%;
+  }
+  footer .lesson-pager .pager-next {
+    text-align: left;
+    align-items: flex-start;
+  }
+}
+</style>
+<style>
+.git-content{min-width:0;overflow-wrap:anywhere;margin-top:28px}.git-content pre,.git-transcript{max-width:100%;overflow-x:auto;padding:16px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--fg);font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}.git-content pre code{overflow-wrap:normal}.git-content .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}.git-content blockquote{margin:28px 0;padding:16px 20px;border-left:3px solid var(--accent);background:var(--soft)}.git-content details{margin:18px 0;padding:18px;border:1px solid var(--line);border-radius:14px}.git-content summary{cursor:pointer;min-height:44px;font-weight:750}.git-content details[open] summary{margin-bottom:16px}
+.git-content .lab-shell,.git-content .teaching-visual{margin:28px 0;padding:22px;border:1px solid var(--line);border-radius:14px;background:var(--panel);min-width:0}.git-content .lab-heading{display:grid;grid-template-columns:1fr 1fr;gap:18px}.git-content .lab-heading>*,.git-content .visual-state{min-width:0}.git-content .lab-controls{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}.git-content .lab-controls button,.git-content .stage-step,.git-content .ladder-rung,.git-content .quiz-option,.git-content .evidence-card{color:var(--fg);border:1px solid var(--line);background:var(--panel2);border-radius:10px;padding:14px;text-align:left;min-height:44px}.git-content button:disabled{cursor:default}.git-content .lab-controls button:hover{border-color:var(--accent)}.git-content .lab-status,.git-content .stage-detail{margin:18px 0;padding:18px;border-left:2px solid var(--accent);background:var(--panel2)}.git-content .loop-strip{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0}.git-content .loop-strip span{border:1px solid var(--line);padding:8px 12px;border-radius:10px;font-size:13px}.git-content .is-active,.git-content [aria-pressed="true"],.git-content [aria-expanded="true"]{border-color:var(--accent);background:var(--soft)}
+.git-content .question-queue{list-style:none;padding:0}.git-content .question-queue li{padding:14px;border-bottom:1px solid var(--line)}.git-content .question-queue strong{display:block}.git-content .control-metrics,.git-content .stage-rail,.git-content .quiz-grid,.git-content .visual-snapshots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:20px 0}.git-content .control-metrics>div,.git-content .visual-state{padding:16px;border:1px solid var(--line);border-radius:10px}.git-content .control-metrics output{display:block;font-size:24px;color:var(--accent)}.git-content .control-metrics span,.git-content .stage-step span{display:block;font-size:13px;color:var(--sub)}.git-content .stage-step strong,.git-content .evidence-card strong{display:block}.git-content .stage-detail .example{border-left:2px solid var(--accent);padding:14px;background:var(--soft)}.git-content .ladder-rung{width:100%;display:flex;align-items:center;gap:12px}.git-content .ladder-rung .num{margin:0;flex-shrink:0}.git-content .ladder-panel{padding:18px}.git-content .avoid{display:block;color:var(--bad);margin-top:10px}.git-content .ladder-list>div{margin:12px 0}.git-content .evidence-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;background:transparent;border:0}.git-content .evidence-card .tag,.git-content .quiz-option .letter{display:block;font-size:12px;color:var(--accent);font-weight:800;margin-bottom:10px}.git-content .reveal-note{display:block;border-top:1px dashed var(--line);margin-top:14px;padding-top:14px}.git-content .quiz-option[data-result="correct"]{border-color:var(--good)}.git-content .quiz-option[data-result="incorrect"]{border-color:var(--bad)}.git-content .quiz-option p{margin:0}.git-content figcaption{font-size:21px;font-weight:750;margin-bottom:18px}.git-content .visual-state strong{display:block;color:var(--accent)}.git-content .parent-edge{display:block;padding:8px 0}.git-content .new-identity{border-left:3px solid var(--good)}.git-content .old-identity{border-left:3px dashed var(--sub)}.git-content .takeaway-list li{margin:14px 0}
+.git-ready .git-content .question-queue li:not(.is-shown),.git-ready .git-content .ladder-panel:not(.is-open),.git-ready .git-content .evidence-card:not([aria-pressed="true"]) .reveal-note{display:none}
+@media(max-width:760px){.git-content .lab-heading,.git-content .stage-rail,.git-content .quiz-grid,.git-content .visual-snapshots,.git-content .evidence-grid{grid-template-columns:minmax(0,1fr)}.git-content .lab-shell,.git-content .teaching-visual{padding:16px}.git-content .control-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head><body>
+<div class="reading-progress" id="progress" aria-hidden="true"></div>
+<header class="nav"><div class="wrap nav-inner"><a class="brand" href="#top">VOIDINFINITY <span>×</span> GITGRAPH / L02</a><nav class="navlinks" aria-label="Lesson navigation"><a href="../week-01-groundops/GRO-L01-human-infrastructure-layer.html">Home</a><a href="#puzzle">The promise</a><a href="#mechanism">Mechanism</a><a href="#investigate">Evidence</a><a href="#resolve">Worked example</a><a href="#reflog">Recovery</a><a href="#at-scale">At scale</a><a href="#practice">Practice</a><a href="#glossary">Glossary</a></nav></div></header>
+<header class="hero" id="top"><div class="wrap"><p class="eyebrow">GitGraph · Lesson 02 · Conflicts, publication and safe recovery</p><h1>Your push was rejected. <em>What did Git protect?</em></h1><p class="lead">Two engineers started from the same commit. Both made useful changes. Now one cannot publish. Learn to read the graph, inspect the unresolved index and preserve intent without confusing a successful command with a correct release.</p><div class="note"><strong>Key question:</strong> when Git stops an integration, what evidence explains the stop, which repair preserves the required work, and how will you verify the resulting version?</div><div class="promise"><article><strong>Understand the mechanism</strong><p>Separate immutable snapshots, index stages and mutable references.</p></article><article><strong>Make a safe decision</strong><p>Choose integration, correction or recovery from the actual operation and ownership.</p></article><article><strong>Think beyond one clone</strong><p>Account for concurrent writers, stale observations, candidate-specific checks and independent runtime state.</p></article></div></div></header>
+<main>
+<noscript>
+<style>.evidence .reveal,.answer{display:block}.flow,.fourstage,.lab-controls,#reflog-rail,.glossary-tools{display:none}</style>
+<div class="wrap" id="static-reading"><div class="note"><strong>Static reading mode.</strong> JavaScript is unavailable. Buttons do not run; answers and investigation steps are printed after their prompts. State a prediction and reason before reading on. Native disclosure panels still open with Enter or Space. The worked trace replaces the push model.</div>
+<details id="flow-transcript"><summary>Static transcript: five integration boundaries</summary>
+<ol><li>Locate: inspect HEAD, current branch, upstream, remote URL and unrelated local edits before changing state.</li><li>Fetch: refresh configured tracking refs and obtain objects. Tracking X → A does not move local main at B or reserve the server.</li><li>Integrate: merge joins histories; private rebase replays changes. Inspect the base and operation-specific sides, edit, stage and continue the matching operation.</li><li>Verify: inspect the candidate graph and committed content, then test the combined behavior on that exact revision. Tests on A or B alone do not validate C.</li><li>Publish: observe the accepted remote update under policy. A concurrent D can invalidate a candidate built on A; inspect a rejection rather than forcing it.</li></ol>
+</details>
+<details id="stage-transcript"><summary>Static transcript: observed, resolved, verified, published</summary>
+<ol><li>Observed: a fetched graph is this clone's time-bounded observation, not integration.</li><li>Resolved: staging replaces unmerged entries with the selected stage-zero entry; even an incorrect resolution can be staged.</li><li>Verified: bounded tests and inspection belong to an exact candidate and environment, not every future revision.</li><li>Published: the remote accepted a ref update. Other clones, deployed artifacts and runtime side effects remain separate.</li></ol>
+</details>
+<details><summary>Static prediction feedback: conflict and shared-history correction</summary><p>Conflict choice C keeps both contributors' reports separately while leaving integration verification pending. Choosing a whole side loses a report; removing markers proves no behavior. Shared-history choice B uses a reviewed revert or corrective commit to preserve published ancestry. Protect unrelated edits and test the correction: a revert may itself conflict and does not undo external runtime effects.</p></details>
+<p>Push-model starting state: remote main → A → X; HEAD → local main → B → X; origin/main → X. Fetch changes origin/main to A, not local main. The alternative completed routes below show C with parents B,A or B′ with parent A. No operation has run in this page.</p>
+</div></noscript>
+<div class="wrap"><p class="note"><strong>Replay model boundary:</strong> the graph model does not store patches, detect patch-equivalent upstream changes, drop empty commits, model conflicts or preserve merge topology. Real rebase can be a no-op or omit commits; options alter replay behavior. Its drawing does not verify the resulting file content. Commit-form reset moves HEAD (and the current branch when attached); path-form reset changes the index without moving HEAD. A hard reset can overwrite obstructing untracked paths as well as tracked edits.</p></div>
+<section class="section" id="puzzle"><div class="wrap"><p class="eyebrow">Part 1 · Begin with the real-world promise</p><h2>Your push was rejected. What did Git protect?</h2><p class="section-intro">Preserve both engineers’ work, not merely a successful command exit.</p>
+    <div class="grid two"><article class="card"><h3>The promise</h3><p>Alice’s API evidence and Bob’s frontend evidence must both survive. The resulting history must respect the team’s ownership and publication rules.</p></article><article class="card"><h3>The failure</h3><p>Both contributors started from X, but neither result includes the other. Retrying a push does not resolve that divergence or establish that the combined application works.</p></article></div>
+    <div class="git-content"><h3>Your push was <span class="signal">rejected.</span><br>What did Git protect?</h3>
+        <p class="lead">Alice has published commit <code>A</code>. Bob has private commit <code>B</code>. Both descend from <code>X</code>, but neither includes the other. Bob pushes. <strong>Git refuses the update.</strong></p>
+        <aside class="note" aria-label="Opening prediction">
+          <p class="eyebrow">Pause &amp; predict</p>
+          <p>Does retrying the same push make <code>A</code> an ancestor of <code>B</code>? Does fetching combine their files? <strong>State what you expect to move: the remote, the tracking ref, or local history.</strong></p>
+        </aside>
+        <details><summary>Check your prediction: retry, fetch, or integrate?</summary><p>Retrying unchanged <code>B</code> still proposes moving the remote from <code>A</code> to <code>B</code>. Following <code>B → X</code> never reaches <code>A</code>. Fetch updates Bob's remote-tracking ref to <code>A</code>, <strong>not his local <code>main</code> at <code>B</code></strong>. It supplies evidence for a decision, not a combined result.</p></details>
+        <blockquote>The goal is not “make the error disappear.”<br>It is “preserve the required work.”</blockquote>
+        <p class="lesson-meta">Week 3 of 18 · Track II: DevOps and Cloud Production Engineering · 75-minute lesson · Separate lab: 90 minutes. Histories, status records and predicted observations are illustrative, not executed tests.</p></div><div id="model"><div class="git-content"><h3>Two shift reports.<br>One stale bookmark.</h3>
+        <p class="lead">When Git stops an integration, what evidence explains the stop, and how can we show both sides' work survived?</p>
+        <p><strong>Your goal:</strong> investigate and resolve conflicts by meaning, repair a non-fast-forward rejection, and use the reflog without treating it as a backup. Prerequisites: GRA-L01 and Week 2 GitCore.</p>
+        <p>Continue the engineers' release work. Alice's <code>A</code> records API evidence; Bob's <code>B</code> records frontend evidence. Remote <code>refs/heads/main</code> names <code>A</code>; Bob's local <code>refs/heads/main</code> names <code>B</code>, with <code>HEAD → refs/heads/main</code>. His stale <code>refs/remotes/origin/main</code> still names <code>X</code>. <strong>Tracking information is not the remote itself.</strong></p>
+        <p>Two shift workers submit reports based on the same handover. The shared bookmark points to Alice's latest report; Bob's desk copy of that bookmark is stale. Picking one report discards the other's observations. A supervisor must retain both reports' evidence without claiming a joint inspection that never occurred.</p>
+        <div class="table-wrap"><table><thead><tr><th>Familiar element</th><th>Git counterpart</th><th>Useful prediction</th></tr></thead><tbody>
+          <tr><td data-label="Familiar element"><span>Shared handover bookmark</span></td><td data-label="Git counterpart"><span>Remote branch ref</span></td><td data-label="Prediction"><span>Publication changes a shared name, not everyone's files</span></td></tr>
+          <tr><td data-label="Familiar element"><span>Desk copy of the bookmark</span></td><td data-label="Git counterpart"><span><code>origin/main</code> remote-tracking ref</span></td><td data-label="Prediction"><span>It may be stale until fetch or a successful push updates it</span></td></tr>
+          <tr><td data-label="Familiar element"><span>Reports and their predecessor references</span></td><td data-label="Git counterpart"><span>Commits and parent IDs</span></td><td data-label="Prediction"><span>A newer timestamp alone does not establish ancestry</span></td></tr>
+          <tr><td data-label="Familiar element"><span>Combining the observations</span></td><td data-label="Git counterpart"><span>Semantic conflict resolution</span></td><td data-label="Prediction"><span>Keep both reported facts; do not invent a combined test</span></td></tr>
+          <tr><td data-label="Familiar element"><span>Local bookmark movement notes</span></td><td data-label="Git counterpart"><span>Reflog</span></td><td data-label="Prediction"><span>Can locate a retained old commit, not recreate missing evidence</span></td></tr>
+        </tbody></table></div>
+        <aside class="callout-warn"><p class="eyebrow">Where the analogy stops</p><p>Reports do not model Git's object storage, index stages or replay algorithm. Git can combine text but <strong>cannot certify its meaning</strong>. A reflog is local and expiring, not a shared audit archive or backup. Use the actual graph, operation state and file content to decide.</p></aside>
+        <p>Pause before the next command. The push rejection is a safety signal, not proof that your local work is broken. Git's default branch-update rule permits fast-forward updates and rejects non-fast-forward updates because overwriting the remote tip can make the other line of work unreachable from that branch. The official <a href="https://git-scm.com/docs/git-push#_note_about_fast_forwards">git push manual</a> explains this case and shows why integration must include both lines of work.</p>
+        <div class="loop-strip" aria-label="Safe integration sequence"><span>Inspect both histories</span><span>Preserve required work</span><span>Validate the result</span><span>Then publish</span></div></div></div>
+    <div class="note"><strong>First principle:</strong> immutable commits carry snapshots and parent edges; mutable refs name entry points into that graph. A safe repair must reason about both the graph and the meaning of the snapshot.</div>
+    <div class="grid three"><article class="card"><h3>History</h3><p>The parent links explain which previous commits remain reachable.</p></article><article class="card"><h3>Content</h3><p>The tree explains which files the resulting commit actually contains.</p></article><article class="card"><h3>Evidence</h3><p>Tests and observations explain which behavior was checked, on which revision.</p></article></div></div></section>
+<section class="section alt" id="mechanism"><div class="wrap"><p class="eyebrow">Part 2 · Derive the mechanism</p><h2>Integration crosses five different boundaries.</h2><p class="section-intro">A command succeeding at one boundary does not prove the next boundary is safe.</p>
+    <div class="flow"><button class="flowstep" data-flow="0" aria-pressed="true"><strong>1. Locate</strong><span>Observe the right repository</span></button><button class="flowstep" data-flow="1" aria-pressed="false"><strong>2. Fetch</strong><span>Refresh the tracking reference</span></button><button class="flowstep" data-flow="2" aria-pressed="false"><strong>3. Integrate</strong><span>Construct one candidate tree</span></button><button class="flowstep" data-flow="3" aria-pressed="false"><strong>4. Verify</strong><span>Validate the exact candidate</span></button><button class="flowstep" data-flow="4" aria-pressed="false"><strong>5. Publish</strong><span>Publish and observe acceptance</span></button></div><div class="detailpanel" id="flow-detail" aria-live="polite"><span class="label">Boundary 1</span><h3>Observe the right repository</h3><p>Identify HEAD, the current branch, upstream and remote URL before changing anything. A branch name only has meaning inside a particular repository. A clean working tree reduces the amount of unrelated state that an abort would need to reconstruct.</p><div class="example"><strong>Example:</strong> git status --short --branch and git remote -v separate a local edit from a publication problem.</div></div>
+    <div class="grid two"><article class="card"><h3>Why three-way comparison exists</h3><p>Comparing only the two final files cannot distinguish unchanged content from deliberate edits. Git uses a common base to identify what each side changed. Non-overlapping changes may combine automatically; overlapping incompatible edits can leave a path unresolved. The merge strategy handles text and tree structure, not the business contract.</p></article><article class="card"><h3>What a paused operation stores</h3><p>In a typical content conflict, the index retains blob IDs at stages 1, 2 and 3. The working tree may contain markers for you to edit. Normal resolved paths have one stage-zero entry. Use <code>git ls-files -u</code> to inspect unresolved entries; use <code>git show :2:path</code> to read a version, not a guessed label.</p></article></div>
+    <div class="note"><strong>Derive edit → stage → continue:</strong> editing chooses bytes; staging chooses the tree entry; continuing advances the integration operation. None of these substitutes for testing the combined behavior.</div>
+    <h3>Merge and replay use different current sides</h3><p>In Bob’s ordinary merge, HEAD still names Bob’s branch and the incoming side is Alice’s fetched tip. In the simple rebase, Git instead builds on Alice’s history and replays Bob’s change there. A rebase may temporarily use detached HEAD while replaying, then move the branch to the completed result. The final attached state in the simulator is not a depiction of every intermediate Git state.</p>
+    <p>A conflict can happen on a later replay even after an earlier replay succeeded. Continue does not mean “skip the rest”; it asks Git to record this resolution and proceed. Read the next status rather than assuming a single conflict was the whole job. A clean merge can also be wrong: one side might rename a response field while the other adds a consumer expecting the old name in a different file.</p>
+    <div class="callout-warn"><strong>No textual conflict is a weak claim.</strong> It means Git combined changes under the selected merge rules. It does not mean the backend and frontend still agree, or that a deployment can safely roll forward.</div></div></section>
+<section class="section" id="conflict"><div class="wrap"><p class="eyebrow">Part 3 · The incident</p><h2>Git pauses at the conflict. You decide the meaning.</h2><p class="section-intro">Inspect the competing facts before choosing a representation, then separate observations from conclusions.</p>
+    <div class="git-content"><h3>Git found a conflict.<br>It did not decide who is right.</h3>
+        <p class="lead">Git can often combine text changes automatically. A conflict occurs when the merge/replay mechanism cannot determine a safe combined result under the configured merge rules. This is a mechanical statement, not a semantic diagnosis.</p>
+        <p>For example, two contributors change the same configuration line:</p>
+        <p>Base:</p><pre><code>release_status=baseline</code></pre>
+        <p>Contributor A:</p><pre><code>release_status=api-smoke-tested</code></pre>
+        <p>Contributor B:</p><pre><code>release_status=frontend-smoke-tested</code></pre>
+        <aside class="note"><p class="eyebrow">Pause &amp; reason</p><p>Both reports may be true. <strong>Can one value represent both facts?</strong> Preserve two separate evidence items and choose a status that does not overstate them. Resolve the meaning, not whichever side looks familiar.</p></aside>
+        <p>A content conflict can appear as conflict markers such as:</p>
+        <div class="code git-transcript" style="white-space:pre; margin-top:28px;">&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD
+release_status=frontend-smoke-tested
+=======
+release_status=api-smoke-tested
+&gt;&gt;&gt;&gt;&gt;&gt;&gt; origin/main</div>
+        <aside class="callout-warn"><p class="eyebrow">Watch out / ours and theirs</p><ul>
+          <li><strong>The operation determines the labels.</strong> During rebase, Git replays <em>your</em> commit onto a new base; the names can feel reversed.</li>
+          <li><strong>Never accept a whole side blindly.</strong> Inspect the file, the operation, the base and the two stage versions.</li>
+        </ul></aside>
+        <p>Use <code>git status</code> and <code>git diff</code> before choosing a result. See <a href="https://git-scm.com/book/en/v2/Git-Branching-Basic-Branching-and-Merging">Pro Git: Basic Branching and Merging</a> and <a href="https://git-scm.com/book/en/v2/Git-Tools-Advanced-Merging">Advanced Merging</a>.</p></div><div class="evidence-grid" id="evidence-board"><button class="evidence" aria-pressed="false"><span class="tag">Operation</span><strong>git status says “rebase in progress”.</strong><p>Predict what this observation can establish.</p><span class="reveal">This identifies the state machine that owns continuation. It does not tell you which content is correct or authorize discarding unrelated edits.</span></button><button class="evidence" aria-pressed="false"><span class="tag">Index</span><strong>git ls-files -u lists stages 1, 2 and 3.</strong><p>Predict what this observation can establish.</p><span class="reveal">These entries name the versions involved in an unresolved path. They are evidence to compare, not three competing votes. Add/delete conflicts may lack a stage.</span></button><button class="evidence" aria-pressed="false"><span class="tag">Text</span><strong>git diff --check reports no errors.</strong><p>Predict what this observation can establish.</p><span class="reveal">It checks introduced whitespace problems and conflict markers within its scope. It does not parse the application protocol or demonstrate end-to-end behavior.</span></button><button class="evidence" aria-pressed="false"><span class="tag">Graph</span><strong>The fetched tip A is an ancestor of C.</strong><p>Predict what this observation can establish.</p><span class="reveal">An ordinary push can preserve A through C if the remote still names A and policy permits it. This says nothing about whether C is a sensible resolution.</span></button><button class="evidence" aria-pressed="false"><span class="tag">Tests</span><strong>The smoke test passed on commit B yesterday.</strong><p>Predict what this observation can establish.</p><span class="reveal">Useful evidence about B in that environment. After combining with A, the candidate is a different commit and may exercise different behavior.</span></button><button class="evidence" aria-pressed="false"><span class="tag">Recovery</span><strong>The reflog contains the displaced commit N.</strong><p>Predict what this observation can establish.</p><span class="reveal">Inspect whether N is the desired work and the object still exists. Naming it with a rescue branch preserves reachability; it does not restore files automatically.</span></button></div><p class="status" id="evidence-status" role="status"><strong>0 of 6 opened.</strong> Name the evidence boundary before revealing its limit.</p>
+    <div class="callout-warn"><strong>Do not upgrade the evidence:</strong> “API smoke-tested” plus “frontend smoke-tested” does not imply “integration tested.” Preserve the reports and explicitly leave the missing verification pending.</div></div></section>
+<section class="section alt" id="investigate"><div class="wrap"><p class="eyebrow">Part 4 · Levels of evidence</p><h2>Observed, resolved, verified, published.</h2><p class="section-intro">Use these four claims to avoid promoting a local mechanical success into a release-readiness claim.</p>
+    <div class="fourstage"><button data-stage="observed" aria-pressed="true"><span class="number">Level 01 · Observed</span><strong>You know what this clone saw</strong><span>Observation is not integration.</span></button><button data-stage="resolved" aria-pressed="false"><span class="number">Level 02 · Resolved</span><strong>The index records your chosen content</strong><span>Resolution is not verification.</span></button><button data-stage="verified" aria-pressed="false"><span class="number">Level 03 · Verified</span><strong>Evidence belongs to a particular candidate</strong><span>Verification is not publication.</span></button><button data-stage="published" aria-pressed="false"><span class="number">Level 04 · Published</span><strong>The shared reference accepted the candidate</strong><span>Publication is not deployment.</span></button></div><div class="detailpanel" id="stage-detail" aria-live="polite"><span class="label">Level 01 · Observed</span><h3>You know what this clone saw</h3><p>A fetch and a graph identify a remote tip at a particular observation time. Local tracking refs can be stale again immediately. This is evidence for choosing a base, not evidence that integration happened.</p><div class="example"><strong>Example:</strong> origin/main=A, main=B and parents(A)=parents(B)=[X]. Both sides still need integration.</div></div><div class="git-content"><h3>Do not edit first.<br>Inspect first.</h3>
+        <p class="lead">Reveal each step. A missing stage is possible (for example, add/delete conflicts), so do not assume every command always succeeds.</p>
+        <p>For <code>ops/release-status.txt</code>, inspect both the work-tree markers and the index stages. <strong>Before each reveal, name the question that command can answer.</strong></p>
+        <div class="loop-strip" id="inv-strip" aria-label="Four investigation commands">
+          <span data-loop="0">Status</span><span data-loop="1">Unmerged paths</span><span data-loop="2">Combined diff</span><span data-loop="3">Stage versions</span>
+        </div>
+        <article class="lab-shell" aria-labelledby="inv-title">
+          <div class="lab-heading"><div><p class="eyebrow">Worked Example · ops/release-status.txt</p><h3 id="inv-title">Inspect, then answer four questions</h3></div><p>Removing the markers is necessary but not sufficient — a resolution is a code/data change like any other.</p></div>
+          <p>Then answer four questions before editing:</p>
+          <ul id="inv-queue" class="question-queue" aria-live="polite">
+            <li data-q="0"><strong><code>git status</code></strong> tells you whether a merge or rebase is in progress and lists paths Git considers unmerged.</li>
+            <li data-q="1"><strong><code>git diff --name-only --diff-filter=U</code></strong> lists paths with unresolved index entries in typical conflict states.</li>
+            <li data-q="2"><strong><code>git diff --cc</code></strong> shows combined conflict differences, where available.</li>
+            <li data-q="3"><strong><span class="mono">git show :1:ops/release-status.txt</span> · <span class="mono">:2:</span> · <span class="mono">:3:</span></strong>For an ordinary content conflict, stage 1 is usually the merge base, stage 2 the current side, stage 3 the other side. Confirm the operation first, especially during a rebase.</li>
+            <li data-q="4"><strong>Question 1</strong>What was the shared/base state?</li>
+            <li data-q="5"><strong>Question 2</strong>What did the current branch intend to change?</li>
+            <li data-q="6"><strong>Question 3</strong>What did the other line of history intend to change?</li>
+            <li data-q="7"><strong>Question 4</strong>What final state preserves the required behavior and evidence?</li>
+          </ul>
+          <div class="lab-controls"><button id="inv-next" type="button">Reveal next</button><button id="inv-reset" type="button">Reset</button></div>
+          <p id="inv-status" class="lab-status" role="status" aria-live="polite"><strong>0 of 8 revealed.</strong></p>
+        </article>
+        <details><summary>Command reference: inspect the operation and index stages</summary>
+          <pre><code>git status
+git diff --name-only --diff-filter=U
+git diff --cc</code></pre>
+          <pre><code>git show :1:ops/release-status.txt
+git show :2:ops/release-status.txt
+git show :3:ops/release-status.txt</code></pre>
+          <p>Inspect the actual work-tree file too. <strong>A missing stage is possible</strong>, for example in add/delete conflicts; these commands are not guaranteed to all succeed.</p>
+        </details>
+        <blockquote>No conflict markers does not mean<br>no remaining problem.</blockquote>
+        <p>A resolution is a <strong>code/data change</strong>. Inspect its diff, run relevant tests and verify the result. Removing the markers is necessary, not sufficient.</p></div>
+    <div class="grid two"><article class="card"><h3>The staged file is the candidate</h3><p>After resolving a path, inspect <code>git diff --cached -- ops/release-status.txt</code>. If you edit again after staging, working-tree content and staged content diverge. The next commit records the staged version, not necessarily the file you last looked at.</p></article><article class="card"><h3>A missing stage is evidence too</h3><p>An add/add conflict has no shared file version; a delete/modify conflict may not have a version on one side. Do not invent missing content or treat a failed stage lookup as permission to discard the path. Read status and determine the conflict type.</p></article></div>
+    <div class="note"><strong>Prediction:</strong> if the file no longer contains markers but <code>git ls-files -u</code> still lists it, what is missing? The resolution has not yet replaced the unmerged index entries. Inspect it, stage it deliberately, then check again.</div></div></section>
+<section class="section" id="ops"><div class="wrap"><p class="eyebrow">Part 5 · Mechanism controls</p><h2>Choose the repair that matches the state.</h2><p class="section-intro">Abort an operation, correct published behavior, or recover a retained commit. These are not interchangeable undo buttons.</p>
+    <div class="controls"><article class="control-card"><div class="control-head"><span class="num">1</span><div><h3>Inspect before choosing</h3><p>One control, one state boundary.</p></div></div><div class="control-body"><p>A conflict is a multi-version index state, not just decorated text. Read the operation and the base/current/other versions before editing.</p><div class="split"><div class="mini"><strong>Useful when</strong><p>The same line has different legitimate meanings on each side.</p></div><div class="mini"><strong>Failure if skipped</strong><p>A whole-file “ours” choice silently drops required behavior.</p></div></div></div></article><article class="control-card"><div class="control-head"><span class="num">2</span><div><h3>Stage before continuing</h3><p>One control, one state boundary.</p></div></div><div class="control-body"><p>Editing changes the working tree; staging selects what enters the resulting tree. Inspect the cached diff because the next commit uses the index, not your intention.</p><div class="split"><div class="mini"><strong>Useful when</strong><p>You have resolved one path but other paths remain unresolved.</p></div><div class="mini"><strong>Failure if skipped</strong><p>A partial or accidental resolution becomes the candidate commit.</p></div></div></div></article><article class="control-card"><div class="control-head"><span class="num">3</span><div><h3>Preserve before restoring</h3><p>One control, one state boundary.</p></div></div><div class="control-body"><p>Add a rescue reference to the inspected retained commit before deciding how to reintroduce its changes. Separate object retention from work-tree restoration.</p><div class="split"><div class="mini"><strong>Useful when</strong><p>A local reset displaced a commit but its object still exists.</p></div><div class="mini"><strong>Failure if skipped</strong><p>Further cleanup can remove the only remaining recovery path.</p></div></div></div></article></div><div class="git-content"><h3>Three repair verbs.<br>Three different jobs.</h3>
+        <p class="lead">Click an operation to see what it changes, its common intent, and its caution.</p>
+        <div class="table-wrap"><table><thead><tr><th>Operation</th><th>Changes</th><th>Common intent</th><th>Operational caution</th></tr></thead><tbody>
+          <tr><td data-label="Operation"><span><code>git merge --abort</code></span></td><td data-label="Changes"><span>Attempts to abandon an in-progress merge</span></td><td data-label="Intent"><span>Return to the pre-merge state</span></td><td data-label="Caution"><span>Existing uncommitted changes complicate restoration</span></td></tr>
+          <tr><td data-label="Operation"><span><code>git rebase --abort</code></span></td><td data-label="Changes"><span>Abandons an in-progress rebase</span></td><td data-label="Intent"><span>Return to the pre-rebase state</span></td><td data-label="Caution"><span>Inspect the current operation before running it</span></td></tr>
+          <tr><td data-label="Operation"><span><code>git reset [mode] &lt;commit&gt;</code> / <code>git reset -- &lt;path&gt;</code></span></td><td data-label="Changes"><span>Commit form moves HEAD/current branch and may update index/work tree; path form updates only the index</span></td><td data-label="Intent"><span>Reposition local history or unstage changes</span></td><td data-label="Caution"><span><code>--hard</code> can discard uncommitted changes and overwrite obstructing untracked paths; path form does not move HEAD</span></td></tr>
+          <tr><td data-label="Operation"><span><code>git revert &lt;commit&gt;</code></span></td><td data-label="Changes"><span>Creates a new commit that reverses the selected commit's changes</span></td><td data-label="Intent"><span>Correct a published change while preserving published ancestry</span></td><td data-label="Caution"><span>Revert itself may conflict and requires testing</span></td></tr>
+          <tr><td data-label="Operation"><span><code>git reflog</code></span></td><td data-label="Changes"><span>Reads local reference movement records</span></td><td data-label="Intent"><span>Locate a recent prior ref target</span></td><td data-label="Caution"><span>Not a backup or guarantee of indefinite retention</span></td></tr>
+        </tbody></table></div>
+        <div id="ops-ladder" class="ladder-list" role="group" aria-label="Five operations">
+          <div><button class="ladder-rung" type="button" data-rung="0" aria-expanded="false"><span class="num">1</span><span class="claim">git merge --abort</span><span class="chevron">▸</span></button>
+            <div class="ladder-panel" data-panel="0"><strong>Changes:</strong> attempts to abandon an in-progress merge. <strong>Intent:</strong> return to the pre-merge state.<span class="avoid">Caution: existing uncommitted changes complicate restoration.</span></div></div>
+          <div><button class="ladder-rung" type="button" data-rung="1" aria-expanded="false"><span class="num">2</span><span class="claim">git rebase --abort</span><span class="chevron">▸</span></button>
+            <div class="ladder-panel" data-panel="1"><strong>Changes:</strong> abandons an in-progress rebase. <strong>Intent:</strong> return to the pre-rebase state.<span class="avoid">Caution: inspect the current operation before running it.</span></div></div>
+          <div><button class="ladder-rung" type="button" data-rung="2" aria-expanded="false"><span class="num">3</span><span class="claim">git reset</span><span class="chevron">▸</span></button>
+            <div class="ladder-panel" data-panel="2"><strong>Changes:</strong> commit form moves HEAD (and the current branch when attached) and, depending on mode, updates the index and work tree; path form updates only the index. <strong>Intent:</strong> reposition local history or unstage changes.<span class="avoid">Caution: --hard can discard uncommitted changes and overwrite obstructing untracked paths; path form does not move HEAD.</span></div></div>
+          <div><button class="ladder-rung" type="button" data-rung="3" aria-expanded="false"><span class="num">4</span><span class="claim">git revert &lt;commit&gt;</span><span class="chevron">▸</span></button>
+            <div class="ladder-panel" data-panel="3"><strong>Changes:</strong> creates a new commit that reverses the selected commit's changes. <strong>Intent:</strong> correct a published change while preserving published ancestry.<span class="avoid">Caution: a revert can itself conflict and requires testing.</span></div></div>
+          <div><button class="ladder-rung" type="button" data-rung="4" aria-expanded="false"><span class="num">5</span><span class="claim">git reflog</span><span class="chevron">▸</span></button>
+            <div class="ladder-panel" data-panel="4"><strong>Changes:</strong> nothing — it reads local reference-movement records. <strong>Intent:</strong> locate a recent prior ref target.<span class="avoid">Caution: not a backup or a guarantee of indefinite retention.</span></div></div>
+        </div>
+        <p>A widely useful rule is: <strong>when a problematic change is already shared, prefer a new corrective commit over silently rewriting shared history</strong>, unless the repository's explicit policy says otherwise. A revert is often the right primitive for a published change, while reset is primarily a local history/index/work-tree operation. Neither rule removes the need to inspect state first.</p></div>
+    <h3>Reset has a scope, not one universal effect</h3><p>For the commit form, <code>--soft</code> moves the branch without updating index or working files; the default <code>--mixed</code> also resets the index; <code>--hard</code> also resets tracked working files and can remove untracked obstructions. Path-form reset can instead unstage selected paths without moving the branch. Always identify which form and mode you are discussing. None is needed as a reflex response to a rejected push.</p>
+    <p>Revert also needs context. It applies an inverse change against today’s tree, which can conflict with later edits. Reverting a merge requires selecting a mainline parent; that choice affects the meaning of the reversal and later merges. Do not improvise a merge-revert command during an incident. Inspect parent order, review the desired content and validate the resulting correction with the team.</p></div></section>
+<section class="section alt" id="resolve"><div class="wrap"><p class="eyebrow">Part 6 · Worked example from first principles</p><h2>Preserve the reports, then publish the integrated result.</h2><p class="section-intro">Predict each state transition before revealing the resolution or operating the graph model.</p>
+    <div class="git-content"><h3>Worked semantic resolution: before, base, sides, result</h3>
+        <p class="lead">For <span class="mono">release_status</span>, one side says <span class="mono">api-smoke-tested</span> and the other <span class="mono">frontend-smoke-tested</span>. What is the sound resolution?</p>
+        <div id="cq" class="quiz-grid" role="group" aria-label="Four candidate resolutions">
+          <button class="quiz-option" type="button" data-choice="A"><span class="letter">A</span><p>Keep only Contributor A's line — it is the one I recognize.</p></button>
+          <button class="quiz-option" type="button" data-choice="B"><span class="letter">B</span><p>Keep only Contributor B's line.</p></button>
+          <button class="quiz-option" type="button" data-choice="C"><span class="letter">C</span><p>Keep both reported evidence items separately, leave integration verification pending, then inspect and test the result.</p></button>
+          <button class="quiz-option" type="button" data-choice="D"><span class="letter">D</span><p>Delete the conflicted line so the markers disappear.</p></button>
+        </div>
+        <p id="cq-status" class="lab-status" role="status" aria-live="polite" style="margin-top:28px;"><strong>Pick an option above.</strong> Think about which facts each choice keeps.</p>
+        <div class="lab-controls"><button id="cq-retry" type="button" hidden>Retry prediction</button></div>
+        <p>For the ordinary merge shown above, Bob is merging <code>origin/main</code> into local <code>main</code>. Stage 1 is the baseline; stage 2 is Bob's frontend value; stage 3 is Alice's API value. In LAB02's rebase, stage 2 is instead Alice's target state and stage 3 is Bob's replayed change. This is why the operation matters more than the words “ours” and “theirs.”</p>
+        <p><strong>Predict before opening the result:</strong> does <code>release_status=all-tests-passed</code> follow from these two reports? What must remain explicitly unknown?</p>
+        <details><summary>Compare the complete resolved file</summary>
+          <pre><code>release_status=integration-pending-verification
+evidence=api-smoke-tested
+evidence=frontend-smoke-tested</code></pre>
+          <p>The two <code>evidence</code> entries are repeatable records in this illustrative plain-text exercise, not a promise that an arbitrary INI parser accepts duplicate keys. If a real consumer expects unique keys or a fixed enum, agree and test a compatible schema instead of silently changing its contract. Here each evidence value preserves a contributor's report; neither proves the combined application was tested. LAB02 deliberately uses the even more explicit <code>*-smoke-check-recorded</code> wording for synthetic evidence.</p>
+        </details>
+        <figure class="teaching-visual" id="resolution-visual"><figcaption>Resolve the evidence, not just the delimiters</figcaption><div class="visual-snapshots">
+          <div class="visual-state"><strong>Before · unresolved index</strong><p>Base: baseline<br>Current: frontend report<br>Other: API report</p><p>One scalar cannot retain both reports.</p></div>
+          <div class="visual-state new-identity"><strong>Result · chosen tree content</strong><p>API evidence + frontend evidence<br>Integration verification: pending</p><span class="parent-edge">edit → stage → continue</span><p>Each step has a different responsibility.</p></div>
+        </div><p>Illustrative ordinary merge: stages 2/3 are Bob/Alice. During the lab rebase those roles are reversed. Retained reports do not imply end-to-end testing.</p></figure>
+        <aside class="note"><p class="eyebrow">Three steps / three responsibilities</p><ol>
+          <li><strong>Edit:</strong> supply the intended work-tree content. The unresolved index still records alternatives.</li>
+          <li><strong>Stage:</strong> replace that path's unmerged entries with the chosen result. A commit needs one tree.</li>
+          <li><strong>Continue:</strong> record the merge commit or complete the replayed commit.</li>
+        </ol><p><strong>None of these steps runs an application test.</strong></p></aside>
+        <div class="table-wrap"><table><thead><tr><th>Checkpoint in this illustrative merge</th><th>Expected observation to verify, not captured output</th><th>What it does not establish</th></tr></thead><tbody>
+          <tr><td data-label="Checkpoint"><span>Inspect stages 1 / 2 / 3</span></td><td data-label="Expected observation"><span>Baseline / frontend report / API report</span></td><td data-label="Limit"><span>Which final schema is valid for a real consumer</span></td></tr>
+          <tr><td data-label="Checkpoint"><span>Read resolved work-tree file</span></td><td data-label="Expected observation"><span>Exactly the three lines above; both evidence records retained</span></td><td data-label="Limit"><span>Integrated end-to-end testing</span></td></tr>
+          <tr><td data-label="Checkpoint"><span><code>git diff --check</code> and file diff</span></td><td data-label="Expected observation"><span>No marker/whitespace error; meaningful intended result</span></td><td data-label="Limit"><span>Runtime or release readiness</span></td></tr>
+          <tr><td data-label="Checkpoint"><span>After <code>git add</code>, inspect status, cached diff and unmerged paths</span></td><td data-label="Expected observation"><span>Chosen file staged; no unresolved path remains; merge still in progress</span></td><td data-label="Limit"><span>That continuation already happened</span></td></tr>
+          <tr><td data-label="Checkpoint"><span>After <code>git merge --continue</code>, inspect graph and committed file</span></td><td data-label="Expected observation"><span>New merge commit has ordered parents <code>B</code>, <code>A</code>; both reports in its tree</span></td><td data-label="Limit"><span>That every behavior is correct</span></td></tr>
+        </tbody></table></div>
+        <p>For the alternative private rebase, the completed tip is <code>B'</code> with parent <code>A</code>; original <code>B</code> is not an ancestor of <code>B'</code>. Verify preserved content as well as the new ancestry. Use the following continuation trace only in the matching in-progress operation.</p>
+        <h3>Continue the operation you are actually in</h3>
+        <p>For a merge in progress, after resolving the file and checking it:</p>
+        <div class="code git-transcript" style="white-space:pre; margin-top:20px;">git diff --check
+git diff -- ops/release-status.txt
+git status
+git add ops/release-status.txt
+git status
+git diff --cached
+git diff --name-only --diff-filter=U
+git merge --continue
+git show -s --format='commit=%H%nparents=%P' HEAD
+git show HEAD:ops/release-status.txt
+git status --short --branch</div>
+        <p>For a rebase in progress, the corresponding completion command is:</p>
+        <pre><code>git rebase --continue</code></pre>
+        <aside class="callout-warn"><p class="eyebrow">Before continuing or aborting</p><ul class="evidence-list">
+          <li>Git may open an editor for the resulting commit. Do not bypass it in a real repository just to silence it — inspect the message. <span class="mono">GIT_EDITOR=true</span> is acceptable only in a controlled lab where the message was deliberately supplied.</li>
+          <li><span class="mono">git merge --abort</span> attempts to restore the pre-merge state; <span class="mono">git rebase --abort</span> returns to the state before the rebase. Merge abort may not reconstruct uncommitted changes perfectly — start from a clean work tree.</li>
+          <li><strong>Do not run <span class="mono">git reset --hard</span> as a generic conflict fix.</strong> It can discard working-tree and index changes. Determine whether Git is merging or rebasing first, then use the operation-specific continue or abort.</li>
+        </ul></aside>
+        <p>If the direction or state is wrong, first check for new unrelated edits. Read the <a href="https://git-scm.com/docs/git-merge">git merge</a> and <a href="https://git-scm.com/docs/git-rebase">git rebase</a> documentation before aborting a non-trivial operation.</p></div><div id="push"><div class="git-content"><h3>Fetch changes what you know.<br>Integration changes the history.</h3>
+        <p class="lead">Remote <code>main</code> is at <code>A</code>, your local branch is at <code>B</code>, and your stale tracking ref says <code>X</code>. Predict which names move after push, fetch and integration. This is a local teaching model, not Git execution.</p>
+        <aside class="note"><p class="eyebrow">Try it / observe one change at a time</p><p><strong>Push → fetch → inspect.</strong> Did fetching move local <code>main</code>? Now integrate and push again. Reset before comparing merge with rebase. Keep force-push experiments inside this model, never a shared repository.</p></aside>
+        <article class="lab-shell" aria-labelledby="push-title">
+          <div class="lab-heading"><div><p class="eyebrow">Local Repository + Bare Remote</p><h3 id="push-title">A teammate pushed <span class="mono">A</span>; you committed <span class="mono">B</span></h3></div><p>Labels like <span class="mono">B′</span> and <span class="mono">X1</span> are drawing labels, not real IDs. Merges here assume no conflict.</p></div>
+          <div id="push-graph" class="code git-transcript" style="white-space:pre;" role="region" aria-label="Illustrative remote and local branch state and parent edges" tabindex="0"></div>
+          <div class="lab-controls">
+            <button id="push-push" type="button">git push</button>
+            <button id="push-force" type="button">git push --force</button>
+            <button id="push-fetch" type="button">git fetch origin</button>
+            <button id="push-rebase" type="button">git rebase origin/main</button>
+            <button id="push-merge" type="button">git merge origin/main</button>
+            <button id="push-reset" type="button">Reset</button>
+          </div>
+          <div class="control-metrics" aria-label="Branch state">
+            <div><output id="push-remote">A</output><span>remote main</span></div>
+            <div><output id="push-track">X</output><span>origin/main (your copy)</span></div>
+            <div><output id="push-local">B</output><span>local main</span></div>
+            <div><output id="push-ok">No</output><span>plain push accepted?</span></div>
+          </div>
+          <p id="push-status" class="lab-status" role="status" aria-live="polite"><strong>Starting state.</strong> You have not fetched yet, so <span class="mono">origin/main</span> still says <span class="mono">X</span>. Try <span class="mono">git push</span>.</p>
+        </article>
+        <h3>Explain the rejection using ancestry</h3>
+        <p><strong>Read the output boundary:</strong> ordinary <code>[rejected]</code> normally means the sending Git refused to attempt that ref update; <code>[remote rejected]</code> reports a receiver-side refusal such as a hook or policy check. Read the accompanying reason and inspect ancestry rather than inferring the cause from “rejected” alone. See the <a href="https://git-scm.com/docs/git-push#_output">git push output reference</a>.</p>
+        <p>A non-fast-forward rejection typically means the remote branch tip is not an ancestor of the commit you are trying to push. Two histories have diverged:</p>
+        <pre><code>          B  your local branch
+         /
+X-------
+         \
+          A  remote branch tip</code></pre>
+        <p>If a push moved the remote from its current tip <code>A</code> directly to <code>B</code>, commit <code>A</code> would no longer be reachable from that remote branch in this graph. <code>X</code> is the shared ancestor, not the current remote tip. Git refuses this update by default to prevent this type of accidental history loss. The rule is documented in <a href="https://git-scm.com/docs/git-push#_note_about_fast_forwards">git push — push rules and fast-forward notes</a>.</p>
+        <p>Start by inspecting:</p>
+        <pre><code>git status --short --branch
+git branch -vv
+git remote -v
+git fetch origin
+git log --graph --oneline --decorate --all</code></pre>
+        <blockquote>Fetch updates your view of the remote.<br>It does not integrate your local work.</blockquote>
+        <p><code>git fetch</code> obtains remote objects and updates remote-tracking references. Compare local history with <code>origin/main</code> afterward. <strong>Policy and ownership</strong> determine the next integration decision.</p>
+        <p>For an unshared local feature branch, rebasing on the updated target may be appropriate:</p>
+        <pre><code>git rebase origin/main
+# If Git pauses, investigate and resolve the conflict. Do not skip inspection.
+git status
+git log --graph --oneline --decorate --all</code></pre>
+        <p>For a workflow that preserves merge topology, a merge of <code>origin/main</code> can instead join both histories. On a shared protected <code>main</code> branch, the normal path is usually to push a feature branch and open a review/pull request, not to rewrite <code>main</code> or bypass its controls. Week 4 covers the hosted collaboration and branch-governance layer.</p>
+        <p>After integration, the publication condition is more than “rebase exited zero.” Inspect the final graph and diff; run the project's relevant tests; then push the intended branch. If push is still rejected, fetch and inspect again. Another update may have arrived while you were working.</p>
+        <figure class="teaching-visual" id="publication-visual"><figcaption>Fetch observes; integration makes the remote ancestor reachable</figcaption><div class="visual-snapshots">
+          <div class="visual-state"><strong>Rejected proposal · A to B</strong><span class="parent-edge">B → X · A → X</span><p>Remote: A<br>Local: B<br>Tracking: X, then A after fetch</p><p>A is not in B's ancestry.</p></div>
+          <div class="visual-state new-identity"><strong>Alternative repairs</strong><span class="parent-edge">Merge: C → B and A</span><span class="parent-edge">Rebase: B′ → A → X</span><p>Remote A can advance to C or B′.<br>Only merge retains original B in ancestry.</p></div>
+        </div><p>HEAD stays attached to local main in the completed states. Branch protection and semantic correctness remain separate checks.</p></figure>
+        <pre><code>Before fetch: HEAD -&gt; main -&gt; B -&gt; X
+              origin/main -&gt; X; remote main -&gt; A -&gt; X
+After fetch:  HEAD -&gt; main -&gt; B -&gt; X
+              origin/main -&gt; A; remote main -&gt; A -&gt; X
+Merge route:  HEAD -&gt; main -&gt; C; parents(C) = [B, A]
+Rebase route: HEAD -&gt; main -&gt; B'; parents(B') = [A]
+After accepted push on either route:
+              remote main and origin/main name the new local tip</code></pre>
+        <p>These are alternative illustrative routes. <code>A</code> is an ancestor of both <code>C</code> and <code>B'</code>, so an unchanged remote at <code>A</code> can fast-forward to either. Merge preserves original <code>B</code> as ancestry; rebase preserves its intended change through a new identity, which must be checked in the resulting file. A protected branch or hook may still reject an ancestor-safe update.</p>
+        <aside class="callout-warn"><p class="eyebrow">Still rejected?</p><p><strong>Fetch and inspect again.</strong> Another remote update may have arrived. An ancestry-safe update can also be rejected by branch protection or a hook; do not assume every rejection has the same cause.</p></aside>
+        <h3>Force-push is not the default fix</h3>
+        <p><code>git push --force</code> tells Git to override the usual non-fast-forward safety condition for an eligible ref update. It can make commits that were reachable from the remote branch tip no longer reachable from that branch. Those commits may still exist in other clones or local reflogs, but you must not rely on every collaborator having such a copy.</p>
+        <p><code>git push --force-with-lease</code> adds a check that the remote ref still matches the value Git expects, which can protect against some concurrent-update mistakes. It is not a universal safety net: the exact expectation and the team context matter, and rewriting shared history can still disrupt others. This course does not use force-push to resolve the lab's rejection. First integrate histories; use history replacement only under an explicit, communicated team procedure and with a recoverability plan.</p>
+        <p><strong>Separate capability from judgment.</strong> Answer each question before opening its evidence limit.</p>
+        <div id="force-board" class="evidence-grid" role="group" aria-label="Two different questions; click each to reveal">
+          <button class="evidence-card" type="button" aria-pressed="false"><span class="tag">Question 1</span><strong>Can I force the reference to move?</strong><span class="reveal-note">Git may allow it. <span class="mono">--force</span> overrides the non-fast-forward safety check and can make commits that were reachable from the remote tip unreachable from that branch.</span></button>
+          <button class="evidence-card" type="button" aria-pressed="false"><span class="tag">Question 2</span><strong>Should I make that reference move in this repository?</strong><span class="reveal-note">That depends on ownership, protection policy, published history, and collaborators' dependencies. <span class="mono">--force-with-lease</span> adds a check that the remote still matches what Git expects, but it is not a universal safety net.</span></button>
+        </div>
+        <p id="force-status" class="lab-status evidence-status" role="status" aria-live="polite"><strong>0 of 2 revealed.</strong> The commits may survive in other clones or reflogs, but you must not rely on that.</p></div></div>
+    <div class="grid two"><article class="card"><h3>What the model deliberately omits</h3><p>The push simulator stores illustrative parent lists and three refs in page memory. It does not execute Git, transfer objects, create conflicts, run hooks, test files or contact a network. Reset resets this drawing, not your repository.</p></article><article class="card"><h3>Prove both kinds of preservation</h3><p>For a merge, check both original parents remain ancestors and inspect the chosen tree. For a rebase, original B need not remain an ancestor; verify that its intended change survived as B′. An ancestry check alone cannot establish semantic preservation.</p></article></div></div></section>
+<section class="section" id="reflog"><div class="wrap"><p class="eyebrow">Part 7 · From symptom to diagnosis</p><h2>Recover the object before choosing how to restore it.</h2><p class="section-intro">Stop, locate the retained commit, preserve a reference and only then choose a policy-compatible correction.</p>
+    <div class="git-content"><h3>The branch moved.<br>Can you still name the old commit?</h3>
+        <p class="lead">You rebased, reset, amended, or switched, and the commit you expected is gone from the branch. Click through the safe recovery pattern.</p>
+        <p>A developer rebases, resets, amends, or switches branches and can no longer find the commit they expected. Before recreating work from memory, inspect the local reflog:</p>
+        <pre><code>git reflog --date=local -n 15</code></pre>
+        <p>A reflog records recent movements of local references, including where <code>HEAD</code> pointed as branches were switched. It can help find a commit that became unreachable from the current branch after a reset or rebase. See the <a href="https://git-scm.com/docs/git-reflog">official git reflog manual</a>.</p>
+        <p>A safe recovery pattern is:</p>
+        <ol>
+          <li>Stop making additional history changes. Avoid garbage collection or cleanup commands while investigating.</li>
+          <li>Inspect <code>git status</code> and <code>git reflog</code>; identify the exact prior commit by message, action, and graph context.</li>
+          <li>Inspect the candidate before moving anything: <code>git show --stat &lt;candidate&gt;</code> and <code>git log --graph --oneline --decorate --all</code>.</li>
+          <li>Preserve it with a new rescue reference: <code>git branch rescue/recovered-work &lt;candidate&gt;</code>.</li>
+          <li>Compare it to the current state: <code>git diff HEAD rescue/recovered-work</code> or <code>git log --oneline HEAD..rescue/recovered-work</code>.</li>
+          <li>Decide how to restore or cherry-pick the work based on branch policy; verify tests and history afterward.</li>
+        </ol>
+        <p>A reflog is <strong>not a permanent backup</strong>. Reflog entries expire according to configuration, and unreachable objects can eventually be pruned. Remote repositories and other clones have their own state; your local reflog cannot recover a commit that was never created or an uncommitted edit that has been overwritten and is not otherwise recoverable.</p>
+        <p>For a lab-only demonstration, we will intentionally move a disposable branch back one commit with a clean work tree, locate the old commit in the reflog, make a rescue branch, and restore it. Do not run the same destructive reset in a real repository simply to “see what happens.”</p>
+        <p><strong>Illustrative recovery trace:</strong> a disposable <code>recovery-demo</code> previously named note commit <code>N</code> with parent <code>B'</code>; it now names <code>B'</code>. Inspect the reflog entry for <code>N</code> and its file, then create <code>rescue/recovered-work → N</code>. This adds a ref; it does not move <code>HEAD</code>, restore working files, or change the remote. Decide separately how to reintroduce the note. If <code>N</code> was pruned or never committed, this method cannot manufacture it.</p>
+        <figure class="teaching-visual" id="rescue-visual"><figcaption>Rescue names a retained object; restoration is another decision</figcaption><div class="visual-snapshots">
+          <div class="visual-state old-identity"><strong>Displaced · inspect first</strong><p>HEAD → recovery-demo → B′<br>Old note: N → B′</p><p>Local reflog may locate N.<br>Verify its ID, subject and content.</p></div>
+          <div class="visual-state new-identity"><strong>Preserved · new ref only</strong><p>rescue/recovered-work → N → B′<br>HEAD → recovery-demo → B′</p><p>Working files unchanged.<br>Remote unchanged.</p></div>
+        </div><p>Reset moves history; revert records a correction; abort addresses an in-progress operation. Rescue is none of these. Never-committed or pruned data is outside this recovery model.</p></figure>
+        <div id="reflog-rail" class="stage-rail cols-3" role="group" aria-label="Six recovery steps">
+          <button class="stage-step" type="button" data-recovery="stop" aria-pressed="true"><span class="idx">01</span><strong>Stop</strong><span>No more history changes</span></button>
+          <button class="stage-step" type="button" data-recovery="read" aria-pressed="false"><span class="idx">02</span><strong>Read the reflog</strong><span>Recent ref movements</span></button>
+          <button class="stage-step" type="button" data-recovery="candidate" aria-pressed="false"><span class="idx">03</span><strong>Inspect the candidate</strong><span>Before moving anything</span></button>
+          <button class="stage-step" type="button" data-recovery="rescue" aria-pressed="false"><span class="idx">04</span><strong>Create a rescue ref</strong><span>Preserve it</span></button>
+          <button class="stage-step" type="button" data-recovery="compare" aria-pressed="false"><span class="idx">05</span><strong>Compare</strong><span>Rescue vs current state</span></button>
+          <button class="stage-step" type="button" data-recovery="restore" aria-pressed="false"><span class="idx">06</span><strong>Restore and verify</strong><span>Per branch policy</span></button>
+        </div>
+        <div id="reflog-detail" class="stage-detail" role="region" aria-live="polite" aria-label="Selected recovery step"></div>
+        <aside class="callout-warn"><p class="eyebrow">Points to note / recovery limits</p><ul><li><strong>Local, not shared:</strong> other clones and the remote have their own state.</li><li><strong>Expiring, not permanent:</strong> entries expire and unreachable objects may be pruned.</li><li><strong>Aid, not backup:</strong> it cannot recover a commit never created or an overwritten uncommitted edit.</li></ul><p>Use the clean, disposable lab branch for the reset demonstration. <strong>Never repeat a destructive reset in a real repository just to experiment.</strong></p></aside></div><div id="loop"><div class="git-content"><h3>9. The investigation loop for source-control incidents</h3>
+        <p>Use the same loop introduced in GroundOps:</p>
+        <p class="lead">Symptom → Locate → Observe → Form hypothesis → Test → Root cause → Fix → Verify → Prevent regression</p>
+        <p>Example for a rejected push:</p>
+        <div class="loop-strip" id="loop-strip" aria-label="Nine-step loop">
+          <span data-loop="0">Symptom</span><span data-loop="1">Locate</span><span data-loop="2">Observe</span><span data-loop="3">Hypothesis</span><span data-loop="4">Test</span><span data-loop="5">Root cause</span><span data-loop="6">Fix</span><span data-loop="7">Verify</span><span data-loop="8">Prevent</span>
+        </div>
+        <article class="lab-shell" aria-labelledby="loop-title">
+          <div class="lab-heading"><div><p class="eyebrow">Worked Case</p><h3 id="loop-title">git push reports a rejected non-fast-forward update</h3></div><p>Reveal each step and watch the matching stage light up.</p></div>
+          <ul id="loop-queue" class="question-queue" aria-live="polite">
+            <li data-q="0"><strong>Symptom:</strong> <code>git push</code> reports a rejected non-fast-forward update.</li>
+            <li data-q="1"><strong>Locate:</strong> identify the current branch, its upstream, and the remote.</li>
+            <li data-q="2"><strong>Observe:</strong> fetch, inspect status and graph, find the divergence.</li>
+            <li data-q="3"><strong>Hypothesis:</strong> the remote has a commit the local branch does not contain.</li>
+            <li data-q="4"><strong>Test:</strong> compare <code>HEAD</code>, <code>origin/main</code>, ancestry, and log output.</li>
+            <li data-q="5"><strong>Root cause:</strong> the local and remote refs point to divergent histories.</li>
+            <li data-q="6"><strong>Fix:</strong> integrate the remote change with the branch's approved merge/rebase workflow and resolve conflicts based on file meaning.</li>
+            <li data-q="7"><strong>Verify:</strong> inspect graph and diff, test affected application behavior, then push.</li>
+            <li data-q="8"><strong>Prevent:</strong> improve branch/review practices, make remote updates visible earlier, and avoid force-push as a reflex.</li>
+          </ul>
+          <div class="lab-controls"><button id="loop-next" type="button">Reveal next step</button><button id="loop-reset" type="button">Reset</button></div>
+          <p id="loop-status" class="lab-status" role="status" aria-live="polite"><strong>0 of 9 revealed.</strong></p>
+        </article></div></div><div class="steps"><div class="step"><div><strong>Name the uncertainty</strong><p>Is the problem an in-progress operation, a stale observation, divergent history, a rejected policy check, or a missing commit? These are different failures with different next observations.</p></div></div><div class="step"><div><strong>Protect unrelated work</strong><p>Inventory staged, unstaged and untracked changes before any repair. Preserve them using an appropriate reviewed method. A rescue branch names commits; it does not capture uncommitted edits.</p></div></div><div class="step"><div><strong>Choose a discriminating observation</strong><p>Read status for operation state, stage blobs for a conflict, the graph for ancestry, the actual rejection for policy, or the reflog for prior targets. Do not collect commands without a hypothesis.</p></div></div><div class="step"><div><strong>Make the smallest justified change</strong><p>Resolve the intended content, continue the matching operation, or create a rescue reference. Avoid combining a history rewrite, dependency upgrade and behavior change into one opaque repair.</p></div></div><div class="step"><div><strong>Verify both boundaries</strong><p>Confirm the intended graph and committed file, then check the application behavior against that exact candidate. After publication, inspect the accepted ref; do not infer deployment from a successful push.</p></div></div></div>
+    <div class="callout-good"><strong>Small, reversible first step:</strong> inspecting a candidate and adding a rescue branch preserves options without moving the current branch. Restoring content, rewriting a private branch and publishing a correction are later decisions with different effects.</div></div></section>
+<section class="section alt" id="takeaways"><div class="wrap"><p class="eyebrow">Part 8 · The operating contract</p><h2>Make every repair explainable to the next engineer.</h2><p class="section-intro">A usable handover records what changed, what remains unknown, and which evidence supports the publication decision.</p><div class="git-content"><h3>Pause, inspect, integrate, verify — then publish.</h3>
+        <ul class="takeaway-list">
+          <li><strong>A conflict is a pause.</strong> It is mechanical, not a diagnosis; resolve it by what the data means.</li>
+          <li><strong>Inspect before editing.</strong> Status, unmerged paths, combined diff, and stage versions come first.</li>
+          <li><strong>A rejection is a safety signal.</strong> The remote tip is not an ancestor of the commit you are pushing.</li>
+          <li><strong>Integrate, then publish.</strong> Fetch, inspect, integrate, verify, and only then push.</li>
+          <li><strong>Force is not a default.</strong> “Can I?” and “Should I?” are different questions.</li>
+          <li><strong>The reflog helps; it is not a backup.</strong> Rescue with a new ref; remember it is local and expires.</li>
+        </ul>
+        <p><strong>Bridge to Week 4:</strong> We can now reason about local branch graphs, integration, and recovery. Week 4 adds the shared collaboration system: pull requests, review, branch protection, status checks, and governance that coordinates these decisions across people and automation.</p></div><div class="contract"><details><summary>What is the shared reference right now?</summary><p>Identify remote URL, target ref and the observation time. Fetching refreshes local evidence but does not reserve the remote against other writers.</p><div class="evidence-pill">Evidence: remote identity, fetched tip and local graph.</div></details><details><summary>Who depends on the commits I might replace?</summary><p>Private replay and shared-history replacement have different coordination costs. Once teammates depend on a commit, prefer a reviewed corrective commit unless an explicit rewrite procedure applies.</p><div class="evidence-pill">Evidence: branch ownership and publication status.</div></details><details><summary>What exactly does the conflict represent?</summary><p>Read the base and operation-specific sides; establish the consumer contract. A scalar status may need a schema discussion, not a random winner.</p><div class="evidence-pill">Evidence: status, stage versions and consumer expectations.</div></details><details><summary>Which tree did I test?</summary><p>Record the candidate commit and test scope. Individual branch tests cannot substitute for validating the newly combined result. New base, new resolution or new commit means re-evaluate the evidence.</p><div class="evidence-pill">Evidence: candidate ID, command, environment and observed result.</div></details><details><summary>What would abort or reset discard?</summary><p>Inventory local changes first. Abort belongs to an active operation; reset mode determines index and work-tree effects. Neither is a universal undo button.</p><div class="evidence-pill">Evidence: staged, unstaged and untracked inventory.</div></details><details><summary>Can this recovery plan survive loss of my laptop?</summary><p>Local reflog retention is not a shared backup guarantee. Establish who retains the desired objects and how recovery is tested, rather than assuming every clone has a complete recoverable copy.</p><div class="evidence-pill">Evidence: inspected rescue ref and a separate retention plan.</div></details></div></div></section>
+<section class="section" id="at-scale"><div class="wrap"><p class="eyebrow">Part 9 · At production scale</p><h2>More writers make the same boundaries harder to see.</h2><p class="section-intro">Use concurrency, evidence identity and recovery ownership to reason about many teams without pretending Git is a deployment coordinator.</p><div class="grid two">
+<article class="card"><div class="kicker">Failure mode · Concurrent writers and stale observations</div><h3>Your fetch is not a reservation.</h3>
+<p><strong>Mechanism:</strong> each clone has its own object store and refs. Fetch updates your observation of the remote, not a lease that prevents somebody else from publishing. Suppose you fetch A, build C on A and begin a ten-minute test. Another writer publishes D on A during that test. If D is not an ancestor of C, your original publication proposal is now a non-fast-forward. The useful distributed-systems analogy is optimistic concurrency: construct a candidate from observed state, then check whether the shared state still permits that candidate at the update boundary. Git is not taking a global lock for the entire duration of your local work.</p>
+<p><strong>What operators see:</strong> “I fetched just before rebasing” and “my tests passed” coexist with a new rejection. That is not contradictory. The discriminating signal is the actual remote tip after a fresh fetch and its ancestry relative to the candidate. A wall-clock timestamp cannot establish that D is included; parent edges can. Separate this from a permissions or hook rejection, where fetching again may change nothing.</p>
+<p><strong>Production control:</strong> integrate frequently, keep changes reviewable and revalidate the candidate after incorporating a new base. Under sustained contention, an integration queue can serialize proposals and test each against the expected predecessor instead of making every developer race independently. The queue becomes infrastructure that must report its base, candidate and checks. It is not a reason to bypass policy during an outage. Do not hold an organization-wide lock for the duration of a slow local test when a narrower coordinated publication boundary will do.</p>
+</article>
+<article class="card"><div class="kicker">Failure mode · Conditional replacement mistaken for safe integration</div><h3>A lease checks a value, not everyone’s intent.</h3>
+<p><strong>Mechanism:</strong> force-with-lease constrains a proposed replacement by an expected remote ref value. If the expectation matches, a permitted update may still remove required ancestry from that branch. The unqualified form commonly derives its expectation from a remote-tracking ref. An editor or background job that fetches can advance that observation without you personally reviewing the new remote work. The official push manual explicitly warns about this interaction. A refreshed cache is not the same as a reviewed integration.</p>
+<p><strong>What operators see:</strong> a rewrite succeeds even though the operator expected the lease to protect a teammate’s unseen work. The differentiating evidence is the expected old object ID, the actual old remote ID and the ancestry/content of the proposed new tip. If all you recorded was the word “lease,” you cannot explain what condition was checked. Even an explicit expected ID only establishes that particular equality check; it does not establish that the replacement preserves meaning or has the team’s consent.</p>
+<p><strong>Production control:</strong> ordinary collaboration should integrate instead of replace. For an explicitly authorized history-rewrite procedure, record the reviewed old ID, coordinate ownership, preserve a recoverable reference and use the exact expected-value semantics described by the manual. Respect branch protection. Communicate the old-to-new mapping so dependent branches can be repaired deliberately. This is a separate workflow with a larger coordination cost, not the convenient next step after a routine rejection. The lesson’s lab does not require force-pushing.</p>
+</article>
+<article class="card"><div class="kicker">Failure mode · Green checks attached to the wrong candidate</div><h3>Two passing branches do not imply a passing merge.</h3>
+<p><strong>Mechanism:</strong> validation is an observation of a specific combination of source, environment and inputs. Branch A might rename an API response field from <code>ready</code> to <code>healthy</code>, updating its existing consumers. Branch B might independently add a new dashboard that reads <code>ready</code>. If those edits touch different lines or files, Git may combine them without a text conflict, yet the merged dashboard fails. In another case the conflict resolver retains both evidence lines but uses duplicate keys in a format whose parser accepts only one. A mechanically successful integration can violate a consumer contract.</p>
+<p><strong>What operators see:</strong> the merge is clean and both pull requests were green, but the integrated revision breaks a request path. Compare the exact tested commit IDs with the proposed combined commit, and inspect tests that cross the changed interface. A status badge without candidate identity is weak evidence. Similarly, a test of the work tree does not validate different content still staged in the index. The signal must identify what actually ran, not just which branch was selected in a UI.</p>
+<p><strong>Production control:</strong> run integration checks against the actual candidate, including the resolved content. Make the backend/frontend contract explicit and exercise a user-visible path that spans it. When a base or resolution changes, determine which evidence is invalidated and rerun the necessary checks. Store source revision and artifact identity with the result so deployment can select the thing that was tested. Do not claim that every green run proves every environment safe; record test scope and remaining unknowns. Git’s ancestry predicate and the application’s behavior contract answer different questions.</p>
+</article>
+<article class="card"><div class="kicker">Failure mode · Lost acknowledgement and partial publication</div><h3>A broken connection is not proof that nothing changed.</h3>
+<p><strong>Mechanism:</strong> the remote can accept an update before the client receives the success response. If the connection fails in that interval, the client has an uncertain outcome. Retrying an identical single-ref proposal may report that everything is already up to date; that is evidence about the current ref, not a full historical account of the failed attempt. A later writer may also have advanced it. With several refs in a push, do not assume all-or-nothing behavior unless an atomic push is requested and the server supports it. An atomic Git ref update still does not make an external build or deployment transaction atomic.</p>
+<p><strong>What operators see:</strong> a transport error is followed by a remote branch that already contains the intended commit, or only some requested refs appear updated. Distinguish client uncertainty from a confirmed server rejection. Inspect the current remote refs, fetch the relevant history and establish whether the intended commit is reachable. If external automation may have started, inspect its run state separately. The current branch tip alone cannot tell you whether an earlier deployment hook executed exactly once.</p>
+<p><strong>Production control:</strong> design automation to reconcile observed state after ambiguous outcomes rather than escalating to force. Record the intended target ref and object ID before publication. When multi-ref atomicity is actually required, use the documented <code>--atomic</code> capability and treat lack of support as an explicit failure, not a silent downgrade. Trigger downstream work using durable identifiers and design those workflows to tolerate duplicate delivery or repeated reconciliation. Git publication and external side effects need separate evidence and recovery plans.</p>
+</article>
+<article class="card"><div class="kicker">Failure mode · Local recovery assumed to be a shared backup</div><h3>A clone can disappear with its only recovery trail.</h3>
+<p><strong>Mechanism:</strong> reflogs belong to repositories and have configurable expiration. Ordinary cloning or fetching does not distribute another clone’s reflog as shared commit history. Unreachable objects can eventually be pruned. A short-lived CI runner may contain a private commit, a local movement record or generated evidence that never reaches durable storage. Destroying the runner removes those local recovery opportunities. Several people having clones is not a retention policy unless the required objects are actually present and retained in those clones.</p>
+<p><strong>What operators see:</strong> a developer can recover N on a laptop, but a fresh clone cannot find N by branch name and has no corresponding reflog entry. Or a pipeline reports a commit ID that no surviving repository can read. The discriminating question is “which repository still stores this object, and what retains it?” rather than “did somebody once see the hash?” Knowing an ID identifies bytes; it does not reconstruct missing bytes.</p>
+<p><strong>Production control:</strong> preserve a rescue ref promptly in the repository that still has the inspected object. Arrange durable retention appropriate to the repository’s policy and test restoration before an incident. Do not publish sensitive recovered data merely to make it durable; use an authorized destination and review what the object contains. Record which recovery statements are local and time-bounded. Avoid cleanup while investigating, and never rely on reflog to recover an overwritten edit that was never captured as a commit or otherwise preserved.</p>
+</article>
+<article class="card"><div class="kicker">Failure mode · Source correction confused with runtime rollback</div><h3>A revert changes the graph, not the world.</h3>
+<p><strong>Mechanism:</strong> a corrective commit changes future source history. It does not instantly replace an artifact running on a fleet, reverse a database migration, cancel an external payment or invalidate a queued message. Distributed deployments can temporarily run old and new consumers together. A simple inverse patch may restore a previous source tree whose assumptions are no longer compatible with current data. Preserving ancestry is valuable, but ancestry is not a model of every external side effect.</p>
+<p><strong>What operators see:</strong> a reviewed revert is merged while error rates remain high, or a rolled-back binary cannot read newly written records. Establish the deployed artifact identities, data/schema state and rollout progress independently of the Git branch tip. A green correction on main does not prove all replicas loaded it. Likewise, a successful canary is evidence for that population and traffic, not automatically for every region or tenant.</p>
+<p><strong>Production control:</strong> separate the source repair plan from the incident mitigation and rollout plan. Choose backward-compatible contracts, staged schema evolution and bounded rollout verification where appropriate. Assign owners to the application, data and delivery boundaries. Test the corrective candidate against the state that now exists, not an imaginary pristine pre-incident environment. Prefer a forward correction when the external effects cannot safely be reversed. Explain precisely which invariant the Git repair restores and which runtime checks still remain.</p>
+</article>
+</div>
+<div class="table-wrap"><table><thead><tr><th>Boundary</th><th>One machine</th><th>One service</th><th>Many teams or regions</th></tr></thead><tbody>
+<tr><td data-label="Boundary"><span>Observation</span></td><td data-label="One machine"><span>Check HEAD, index and work tree.</span></td><td data-label="One service"><span>Fetch the service’s integration target and identify the candidate.</span></td><td data-label="Many teams or regions"><span>Assume observations can go stale during tests; coordinate integration and record exact identities.</span></td></tr>
+<tr><td data-label="Boundary"><span>Validation</span></td><td data-label="One machine"><span>Inspect the staged file and run the relevant local check.</span></td><td data-label="One service"><span>Test the combined consumer/provider contract.</span></td><td data-label="Many teams or regions"><span>Trace the tested source to deployed artifacts; bound evidence by population and environment.</span></td></tr>
+<tr><td data-label="Boundary"><span>Publication</span></td><td data-label="One machine"><span>Move a private branch after a completed operation.</span></td><td data-label="One service"><span>Use the shared branch’s review and status policy.</span></td><td data-label="Many teams or regions"><span>Handle concurrent writers, ambiguous outcomes and downstream side effects separately.</span></td></tr>
+<tr><td data-label="Boundary"><span>Recovery</span></td><td data-label="One machine"><span>Inspect a local reflog and preserve a retained commit.</span></td><td data-label="One service"><span>Publish a tested corrective commit without silently replacing shared ancestry.</span></td><td data-label="Many teams or regions"><span>Maintain durable retention and independent source, data and deployment recovery plans.</span></td></tr>
+</tbody></table></div>
+<div class="callout-warn"><strong>Where the distributed-systems analogy stops:</strong> Git does not automatically converge every clone to one business-correct result. It exchanges objects and coordinates eligible ref updates; people, tests and repository policy select the integration. Do not describe a successful push as global consensus about application correctness or as an atomic fleet deployment.</div>
+<div class="callout-good"><strong>Transferable model:</strong> observe a version, construct a candidate, validate that exact candidate, then reconcile at the shared boundary. When state changes underneath you, refresh the evidence instead of suppressing the signal.</div>
+</div></section>
+<section class="section alt" id="practice"><div class="wrap"><p class="eyebrow">Part 10 · Practice the reasoning</p><h2>Change the conditions. Keep the mechanism.</h2><p class="section-intro">Answer from the graph, index and ownership model rather than from remembered command sequences.</p>
+    <div class="quiz" data-quiz="1"><h3>You fetched A, tested candidate C, then a teammate published D. What next?</h3><div class="options"><button class="option" data-correct="false">Force C because its tests already passed.</button><button class="option" data-correct="true">Fetch and inspect D, construct the new candidate under branch policy, and validate it before publishing.</button><button class="option" data-correct="false">Retry C until the timestamp becomes newer than D.</button></div><div class="answer">The tested candidate included A, not necessarily D. A new remote tip changes the ancestry and content question. Retrying does not create ancestry; force suppresses the signal rather than repairing the integration.</div></div>
+<div class="quiz" data-quiz="2"><h3>During rebase, stage 2 contains Alice’s API report and stage 3 contains your frontend report. Which is the right interpretation?</h3><div class="options"><button class="option" data-correct="false">Stage 2 must be my original branch because it is called ours.</button><button class="option" data-correct="false">Git has corrupted the file labels; abort every rebase.</button><button class="option" data-correct="true">The replay runs on Alice’s target state; compare both reports and preserve their meaning.</button></div><div class="answer">The active operation defines the roles. Rebase applies your change onto the target history, so current-side content can be the target. Neither label grants semantic authority.</div></div>
+<div class="quiz" data-quiz="3"><h3>You create rescue/recovered-work at retained commit N. What changed?</h3><div class="options"><button class="option" data-correct="false">The current working files and the remote both returned to N.</button><button class="option" data-correct="true">A new reference names N; restoration and publication remain separate decisions.</button><button class="option" data-correct="false">Every uncommitted edit from before the reset is now recoverable.</button></div><div class="answer">The rescue branch adds a reachability root. It does not move HEAD, restore files or publish anything, and it cannot recreate never-committed or pruned data.</div></div><div id="exit"><div class="git-content"><h3>Now the history is shared.<br>Does your repair still fit?</h3>
+        <aside class="note"><p class="eyebrow">Your turn / change the ownership</p><p>Bob's result is now published, a teammate's <code>D</code> descends from it, and Bob has another uncommitted edit.</p><ol><li><strong>Protect the edit</strong> and inspect the published graph.</li><li>Explain why the disposable reset is not the repair plan.</li><li>Propose a reviewed revert or corrective commit, then specify the behavior test.</li></ol><p>A rescue ref can preserve a retained old commit. It cannot undo completed publication or guarantee recovery of overwritten uncommitted work.</p></aside>
+        <p class="lead">A bad commit is already on a shared production branch. Explain when <code>git revert</code> is safer than resetting the shared branch.</p>
+        <div id="quiz" class="quiz-grid" role="group" aria-label="Four candidate corrections">
+          <button class="quiz-option" type="button" data-choice="A"><span class="letter">A</span><p><span class="mono">git reset --hard</span> to the previous commit, then force-push.</p></button>
+          <button class="quiz-option" type="button" data-choice="B"><span class="letter">B</span><p><span class="mono">git revert</span> the commit so a new corrective commit reverses it, then publish through the normal path.</p></button>
+          <button class="quiz-option" type="button" data-choice="C"><span class="letter">C</span><p>Delete the branch and recreate it from memory.</p></button>
+          <button class="quiz-option" type="button" data-choice="D"><span class="letter">D</span><p>Wait for the reflog to clean it up.</p></button>
+        </div>
+        <p id="quiz-status" class="lab-status" role="status" aria-live="polite" style="margin-top:28px;"><strong>Pick an option above.</strong> Think about who may already have fetched the bad commit.</p>
+        <div class="lab-controls"><button id="quiz-retry" type="button" hidden>Retry prediction</button></div>
+
+        <div id="exit-board" class="evidence-grid" role="group" aria-label="Four questions; click each to reveal a strong answer">
+          <button class="evidence-card" type="button" aria-pressed="false"><span class="tag">Question 1</span><strong>A conflict has appeared. Which commands tell you whether a merge or rebase is in progress and which paths remain unresolved?</strong><span class="reveal-note"><span class="mono">git status</span> reports the operation in progress and lists unmerged paths; <span class="mono">git diff --name-only --diff-filter=U</span> lists paths with unresolved index entries.</span></button>
+          <button class="evidence-card" type="button" aria-pressed="false"><span class="tag">Question 2</span><strong>Why is “take ours everywhere” not a sound general resolution strategy?</strong><span class="reveal-note">A conflict means both sides changed the same thing in ways Git cannot combine mechanically. Taking one side throws away the other contributor's intent and ignores what the file means — and “ours” and “theirs” can be counterintuitive during a rebase.</span></button>
+          <button class="evidence-card" type="button" aria-pressed="false"><span class="tag">Question 3</span><strong>What does a non-fast-forward rejection protect? How can you prove whether both local and remote commits will remain in the resulting history?</strong><span class="reveal-note">It protects remote ancestry absent from the proposed tip. A merge retains both original tips as ancestors. A rebase instead creates new local identities: inspect their content and the resulting graph; original B need not be an ancestor of B′.</span></button>
+          <button class="evidence-card" type="button" aria-pressed="false"><span class="tag">Question 4</span><strong>What can a reflog recover, and what can it not guarantee?</strong><span class="reveal-note">It can help locate a commit that became unreachable after a reset or rebase, from recent local reference movements. It cannot guarantee retention (entries expire, unreachable objects can be pruned), is local only, and cannot recover a commit never created or an overwritten uncommitted edit.</span></button>
+        </div>
+        <p id="exit-status" class="lab-status evidence-status" role="status" aria-live="polite"><strong>0 of 4 revealed.</strong> Answer in your head first, then click to check.</p></div></div>
+    <div class="exit card"><p class="eyebrow">Exit check</p><h3>A teammate has already built on your published result. What is your repair plan?</h3><p>Your integrated commit C contains a bad status change. Teammate D descends from C, and your working tree has an unrelated edit. Explain the protected state, the observations, the corrective action and the exact behavior check. Do not start with a command.</p><label for="exit-input">Your diagnosis and verification plan</label><textarea id="exit-input" rows="6" placeholder="State → evidence → action → verification"></textarea><p class="small">This worksheet stays in this page only. Nothing is submitted or saved; reloading clears it.</p><button class="btn" id="show-example" aria-pressed="false">Show a strong example</button><div class="answer" id="exit-example"><p>Protect and inventory the unrelated edit first. Fetch and inspect the C → D history and the current operation. Because D depends on C, use a reviewed revert or corrective commit rather than silently resetting the shared ref. Validate the status schema and the affected combined behavior on the new candidate, record its ID, then publish through branch policy. A rescue ref may retain an old commit; it does not restore overwritten uncommitted work or roll back a running service.</p></div></div></div></section>
+<section class="section" id="glossary"><div class="wrap"><p class="eyebrow">Reference · Glossary</p><h2>Name the state before changing it.</h2><p class="section-intro">Search the terms, then explain each using the X, A, B and C histories rather than memorizing a command.</p><div class="glossary-tools"><label for="glossary-search">Find a term</label><input id="glossary-search" type="search" placeholder="Try index, rebase or reflog"><span id="glossary-count">25 terms</span></div><div class="glossary" id="glossary-list"><details data-term="ancestry"><summary>Ancestry</summary><p>The commits reachable by following parent edges from a commit. Git uses this relation, not timestamps, to decide whether a branch update is a fast-forward.</p></details>
+<details data-term="abort"><summary>Abort</summary><p>An operation-specific attempt to abandon an in-progress integration. Inspect status and local edits first; abort is not a generic reversal of any previous command.</p></details>
+<details data-term="base version"><summary>Base version</summary><p>The common starting content used to compare both sides. A simple content conflict often exposes it as index stage 1; more complex histories may require a synthesized merge base.</p></details>
+<details data-term="branch ref"><summary>Branch ref</summary><p>A mutable name pointing to a commit. Moving the name does not mutate the existing commit objects.</p></details>
+<details data-term="candidate commit"><summary>Candidate commit</summary><p>The exact combined revision proposed for publication. Test results should identify this revision rather than merely the branch name.</p></details>
+<details data-term="conflict marker"><summary>Conflict marker</summary><p>A delimiter showing competing content in a work-tree file. Removing delimiters does not establish semantic correctness or remove unmerged index entries by itself.</p></details>
+<details data-term="corrective commit"><summary>Corrective commit</summary><p>A new commit that repairs published behavior while retaining existing ancestry. A revert is one way to create a correction, not the only one.</p></details>
+<details data-term="fast-forward"><summary>Fast-forward</summary><p>A reference update whose old tip is an ancestor of the new tip. It preserves reachability from the previous tip but cannot certify application correctness.</p></details>
+<details data-term="fetch"><summary>Fetch</summary><p>Transfer of required objects and refresh of configured remote-tracking refs. It does not itself integrate changes into the checked-out branch.</p></details>
+<details data-term="force-with-lease"><summary>Force-with-lease</summary><p>A conditional history-replacement mechanism that checks an expected remote ref value. Matching that value does not establish consent or prove all required changes survived.</p></details>
+<details data-term="head"><summary>HEAD</summary><p>The current checkout reference, usually attached to a branch but sometimes directly naming a commit. Rebase may temporarily detach it while replaying commits.</p></details>
+<details data-term="index"><summary>Index</summary><p>Git’s proposed next tree, with special multi-stage entries for unmerged paths. Normal resolved paths use stage zero.</p></details>
+<details data-term="merge base"><summary>Merge base</summary><p>A best common ancestor used for three-way integration. In complex histories there can be more than one; the simple X/A/B teaching graph has just X.</p></details>
+<details data-term="merge commit"><summary>Merge commit</summary><p>A commit with multiple parents recording joined ancestry. Its tree still needs review because parent inclusion does not prove correct conflict resolution.</p></details>
+<details data-term="non-fast-forward rejection"><summary>Non-fast-forward rejection</summary><p>Refusal of a proposed update that would not preserve the current remote tip as an ancestor. Read the actual error because not all rejections have this cause.</p></details>
+<details data-term="object reachability"><summary>Object reachability</summary><p>Whether an object can be reached from retained roots such as refs. A rescue branch protects a retained commit from becoming unreferenced; it cannot recreate a missing object.</p></details>
+<details data-term="rebase"><summary>Rebase</summary><p>Replay of changes onto a new base, commonly creating new commit identities. Suitable for appropriately owned history, not a silent replacement of teammates’ dependencies.</p></details>
+<details data-term="reflog"><summary>Reflog</summary><p>Local records of reference movements. Useful for locating retained old commits; entries expire and are not ordinary shared Git history.</p></details>
+<details data-term="remote-tracking ref"><summary>Remote-tracking ref</summary><p>A local observation of a remote branch under configured fetch mappings, often origin/main. It is not the remote itself and is not continuously synchronized.</p></details>
+<details data-term="rescue branch"><summary>Rescue branch</summary><p>A new ref naming an inspected retained commit. Creating it leaves the current branch, working files and remote untouched.</p></details>
+<details data-term="reset"><summary>Reset</summary><p>A family of operations affecting refs, the index or working tree according to form and mode. Commit-form hard reset can discard local changes.</p></details>
+<details data-term="revert"><summary>Revert</summary><p>A new change that reverses a selected commit’s effect. It preserves published ancestry, may conflict, and cannot automatically undo external runtime side effects.</p></details>
+<details data-term="semantic conflict"><summary>Semantic conflict</summary><p>Incompatible meanings or behavior after combining changes, whether or not Git reports a text conflict. Integration tests and contract review address this boundary.</p></details>
+<details data-term="stage versions"><summary>Stage versions</summary><p>Index entries for base, current and other content in a typical unresolved path. Interpret current and other relative to the operation, especially during rebase.</p></details>
+<details data-term="working tree"><summary>Working tree</summary><p>The checked-out files you edit. They may differ from both the index and HEAD; editing them does not publish or commit anything.</p></details></div></div></section>
+<section class="section alt" id="sources"><div class="wrap"><p class="eyebrow">Further reading · Primary sources</p><h2>Verify the rule at its source.</h2><p class="section-intro">Use the manuals for exact command semantics and Pro Git for the graph model. Examples on this page are illustrative, not captured production incidents.</p><ul class="source-list"><li><a href="https://git-scm.com/docs/git-merge" target="_blank" rel="noopener noreferrer">git merge: true merges, conflict stages, continuation and abort</a></li>
+<li><a href="https://git-scm.com/docs/git-rebase" target="_blank" rel="noopener noreferrer">git rebase: replay, conflict-side roles and recovery</a></li>
+<li><a href="https://git-scm.com/docs/git-push" target="_blank" rel="noopener noreferrer">git push: fast-forwards, leases, atomic pushes and rejection reasons</a></li>
+<li><a href="https://git-scm.com/docs/git-fetch" target="_blank" rel="noopener noreferrer">git fetch: objects, refspecs and tracking references</a></li>
+<li><a href="https://git-scm.com/docs/git-ls-files" target="_blank" rel="noopener noreferrer">git ls-files: unmerged index entries and stages</a></li>
+<li><a href="https://git-scm.com/docs/git-reflog" target="_blank" rel="noopener noreferrer">git reflog: local movement records and expiration</a></li>
+<li><a href="https://git-scm.com/docs/git-reset" target="_blank" rel="noopener noreferrer">git reset: forms, modes and working-tree consequences</a></li>
+<li><a href="https://git-scm.com/docs/git-revert" target="_blank" rel="noopener noreferrer">git revert: corrective changes and merge mainline cautions</a></li>
+<li><a href="https://git-scm.com/docs/githooks" target="_blank" rel="noopener noreferrer">Git hooks: server-side validation boundaries</a></li></ul><div class="git-content"><h3>Sources and command reference</h3>
+        <div class="sources">
+          <ul>
+            <li>Scott Chacon and Ben Straub, <em>Pro Git</em>, <a href="https://git-scm.com/book/en/v2/Git-Branching-Basic-Branching-and-Merging">Basic Branching and Merging</a>, <a href="https://git-scm.com/book/en/v2/Git-Branching-Rebasing">Rebasing</a>, and <a href="https://git-scm.com/book/en/v2/Git-Tools-Advanced-Merging">Advanced Merging</a>.</li>
+            <li>Official Git manuals: <a href="https://git-scm.com/docs/git-merge"><code>git merge</code></a>, <a href="https://git-scm.com/docs/git-rebase"><code>git rebase</code></a>, <a href="https://git-scm.com/docs/git-push"><code>git push</code></a>, <a href="https://git-scm.com/docs/git-reflog"><code>git reflog</code></a>, <a href="https://git-scm.com/docs/git-reset"><code>git reset</code></a>, and <a href="https://git-scm.com/docs/git-revert"><code>git revert</code></a>.</li>
+          </ul>
+        </div>
+        <div class="table-wrap">
+          <h3>Conflict Inspection Reference</h3>
+          <table>
+            <thead><tr><th>Command</th><th>Shows</th><th>Caution</th></tr></thead>
+            <tbody>
+              <tr><td data-label="Command"><span>git status</span></td><td data-label="Shows"><span>Whether a merge or rebase is in progress; unmerged paths</span></td><td data-label="Caution"><span>Does not say which side is right</span></td></tr>
+              <tr><td data-label="Command"><span>git diff --name-only --diff-filter=U</span></td><td data-label="Shows"><span>Paths with unresolved index entries</span></td><td data-label="Caution"><span>Typical conflict states only</span></td></tr>
+              <tr><td data-label="Command"><span>git diff --cc</span></td><td data-label="Shows"><span>Combined conflict differences</span></td><td data-label="Caution"><span>Where available</span></td></tr>
+              <tr><td data-label="Command"><span>git show :1:&lt;path&gt;</span></td><td data-label="Shows"><span>Stage 1 — usually the merge base</span></td><td data-label="Caution"><span>A missing stage is possible (add/delete)</span></td></tr>
+              <tr><td data-label="Command"><span>git show :2:&lt;path&gt;</span></td><td data-label="Shows"><span>Stage 2 — usually the current side</span></td><td data-label="Caution"><span>Confirm the operation; rebase can feel reversed</span></td></tr>
+              <tr><td data-label="Command"><span>git show :3:&lt;path&gt;</span></td><td data-label="Shows"><span>Stage 3 — usually the other side</span></td><td data-label="Caution"><span>Confirm the operation; rebase can feel reversed</span></td></tr>
+            </tbody>
+          </table>
+        </div></div><div class="note"><strong>Next:</strong> Week 4 adds pull requests, required checks and shared integration policy. Keep the distinction between an ancestry-safe update, a reviewed change and a verified runtime outcome.</div></div></section>
+</main>
+<footer class="footer"><div class="wrap footer-inner"><span><strong>VOIDINFINITY × GITGRAPH</strong> · GRA-L02 · Conflicts, Rejected Pushes, and Safe Recovery</span><span>Inspect → integrate → verify → publish</span></div><nav class="lesson-pager" aria-label="Lesson navigation">
+      <a href="GRA-L01-branches-are-pointers-and-graphs.html"><span class="pager-dir">Previous</span><span class="pager-title">GRA-L01 · Branches Are Pointers; History Is a Graph</span></a>
+      <a class="pager-next" href="../week-04-github-collaboration/GH-L01-pull-requests-make-changes-reviewable.html"><span class="pager-dir">Next &rarr;</span><span class="pager-title">GH-L01 · Pull Requests Make Changes Reviewable</span></a>
+    </nav></footer>
+<script>
+const flowContent=[
+{label:"Boundary 1",title:"Observe the right repository",body:"Identify HEAD, the current branch, upstream and remote URL before changing anything. A branch name only has meaning inside a particular repository. A clean working tree reduces the amount of unrelated state that an abort would need to reconstruct.",example:"git status --short --branch and git remote -v separate a local edit from a publication problem."},
+{label:"Boundary 2",title:"Refresh the tracking reference",body:"Fetch transfers needed objects and updates configured remote-tracking refs. It does not merge them into your checked-out branch. origin/main is an observation held by this clone, not a live query or a lock on the remote.",example:"Tracking moves X to A; local main stays B. Alice can publish again immediately afterward."},
+{label:"Boundary 3",title:"Construct one candidate tree",body:"Merge joins histories; rebase replays private changes onto a new base. If the operation pauses, inspect the base and stage versions. Edit the intended result, stage it and continue the matching operation.",example:"Merge creates C with parents B and A. Rebase creates B′ with parent A. They need separate content verification."},
+{label:"Boundary 4",title:"Validate the exact candidate",body:"Inspect ancestry and the committed file, then run tests that cover the combined behavior. Tests of A and B separately do not prove C or B′ works. Record the candidate commit ID with the result.",example:"A clean index proves no unresolved entry remains; it cannot prove the frontend still understands the API response."},
+{label:"Boundary 5",title:"Publish and observe acceptance",body:"The remote checks the proposed update against its current ref and applicable policy. A concurrent update can invalidate the candidate after your local checks. Inspect a fresh rejection instead of bypassing it.",example:"A fast-forward to C is possible from A, but not necessarily from a new remote commit D. Fetch and re-evaluate."}
+];
+document.querySelectorAll('[data-flow]').forEach(btn=>btn.addEventListener('click',()=>{const d=flowContent[Number(btn.dataset.flow)];document.querySelectorAll('[data-flow]').forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));document.querySelector('#flow-detail').innerHTML=`<span class="label">${d.label}</span><h3>${d.title}</h3><p>${d.body}</p><div class="example"><strong>Example:</strong> ${d.example.replace(/^Possible failure: /,'')}</div>`;}));
+const stageContent={"observed":{"label":"Level 01 · Observed","title":"You know what this clone saw","body":"A fetch and a graph identify a remote tip at a particular observation time. Local tracking refs can be stale again immediately. This is evidence for choosing a base, not evidence that integration happened.","example":"origin/main=A, main=B and parents(A)=parents(B)=[X]. Both sides still need integration."},"resolved":{"label":"Level 02 · Resolved","title":"The index records your chosen content","body":"git add replaces unmerged stage entries for the path with one stage-zero entry. The index can now describe a candidate tree. A wrong resolution can be staged just as easily as a correct one.","example":"No unmerged paths remain. Check the cached diff before continuing; no application test has run."},"verified":{"label":"Level 03 · Verified","title":"Evidence belongs to a particular candidate","body":"The operation has completed and the combined commit has been inspected and tested within a stated environment. Verify both history shape and intended behavior. Tests are bounded observations, not proof against every input.","example":"C includes both parents and both reports; a specified integration test ran against C, not just A or B."},"published":{"label":"Level 04 · Published","title":"The shared reference accepted the candidate","body":"An accepted update changes the remote reference. It does not update every clone or deploy the application. Publication is a coordination event; runtime rollout and validation are separate boundaries.","example":"Remote main now names C. A deployment still needs an artifact tied to C and its own outcome check."}};
+document.querySelectorAll('[data-stage]').forEach(btn=>btn.addEventListener('click',()=>{const d=stageContent[btn.dataset.stage];document.querySelectorAll('[data-stage]').forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));document.querySelector('#stage-detail').innerHTML=`<span class="label">${d.label}</span><h3>${d.title}</h3><p>${d.body}</p><div class="example"><strong>Example:</strong> ${d.example}</div>`;}));
+document.querySelectorAll('#evidence-board .evidence').forEach(btn=>btn.addEventListener('click',()=>{btn.setAttribute('aria-pressed',String(btn.getAttribute('aria-pressed')!=='true'));const n=document.querySelectorAll('#evidence-board .evidence[aria-pressed="true"]').length;document.querySelector('#evidence-status').innerHTML=`<strong>${n} of ${document.querySelectorAll('#evidence-board .evidence').length} opened.</strong> Each observation has a scope. A resolved index is not tested behavior; tested behavior is not an accepted publication.`;}));
+document.querySelectorAll('.quiz').forEach(q=>{
+  const answer=q.querySelector('.answer'), retry=document.createElement('button');
+  retry.type='button'; retry.className='btn quiz-reset'; retry.textContent='Retry scenario'; retry.hidden=true;
+  answer.setAttribute('aria-live', 'polite'); q.append(retry);
+  let selected;
+  q.querySelectorAll('.option').forEach(btn=>btn.addEventListener('click',()=>{
+    if(q.dataset.answered)return;
+    selected=btn; q.dataset.answered='true';
+    q.querySelectorAll('.option').forEach(o=>{o.disabled=true;if(o.dataset.correct==='true')o.classList.add('correct');else if(o===btn)o.classList.add('incorrect')});
+    answer.classList.add('show'); retry.hidden=false; retry.focus();
+  }));
+  retry.addEventListener('click',()=>{
+    delete q.dataset.answered; answer.classList.remove('show'); retry.hidden=true;
+    q.querySelectorAll('.option').forEach(o=>{o.disabled=false;o.classList.remove('correct','incorrect')});
+    selected.focus();
+  });
+});
+document.querySelector('#show-example').addEventListener('click',e=>{const a=document.querySelector('#exit-example');a.classList.toggle('show');const shown=a.classList.contains('show');e.currentTarget.setAttribute('aria-pressed',String(shown));e.currentTarget.textContent=shown?'Hide example':'Show a strong example'});
+const search=document.querySelector('#glossary-search');search.addEventListener('input',()=>{const q=search.value.trim().toLowerCase();let count=0;document.querySelectorAll('#glossary-list details').forEach(d=>{const match=!q||(`${d.dataset.term} ${d.querySelector('summary').textContent} ${d.querySelector('p').textContent}`).toLowerCase().includes(q);d.hidden=!match;if(match)count++});document.querySelector('#glossary-count').textContent=`${count} term${count===1?'':'s'}`});
+const progress=document.querySelector('#progress');function updateProgress(){const h=document.documentElement.scrollHeight-innerHeight;progress.style.width=(h>0?Math.max(0,Math.min(1,scrollY/h)):1)*100+'%'}window.addEventListener('scroll',updateProgress,{passive:true});window.addEventListener('resize',updateProgress);updateProgress();
+</script>
+<script>
+    /* ---------- Reveal-in-order labs ---------- */
+    function setupReveal(prefix, stripId, total, doneMsg) {
+      let revealed = 0;
+      const render = () => {
+        document.querySelectorAll(`#${prefix}-queue li`).forEach((li) => li.classList.toggle('is-shown', Number(li.dataset.q) < revealed));
+        document.querySelectorAll(`#${stripId} span`).forEach((span) => span.classList.toggle('is-active', Number(span.dataset.loop) < revealed));
+        document.querySelector(`#${prefix}-next`).disabled = revealed >= total;
+        document.querySelector(`#${prefix}-status`).innerHTML = revealed >= total ? doneMsg : `<strong>${revealed} of ${total} revealed.</strong>`;
+      };
+      document.querySelector(`#${prefix}-next`).addEventListener('click', () => { revealed = Math.min(total, revealed + 1); render(); });
+      document.querySelector(`#${prefix}-reset`).addEventListener('click', () => { revealed = 0; render(); });
+      render();
+    }
+    setupReveal('inv', 'inv-strip', 8, '<strong>All 8 reviewed.</strong> This page has not inspected a repository. Use this plan to collect real evidence before editing; then inspect, test and verify the result.');
+    setupReveal('loop', 'loop-strip', 9, '<strong>All 9 reviewed.</strong> This is an investigation plan, not evidence that any command ran. Collect actual observations at each boundary; no step is a reflexive force-push.');
+
+    /* ---------- Boards, ladders, quizzes ---------- */
+    function setupBoard(boardId, statusId, total, doneMsg, progressMsg) {
+      document.querySelectorAll(`#${boardId} .evidence-card`).forEach((card) => {
+        card.addEventListener('click', () => {
+          card.setAttribute('aria-pressed', String(card.getAttribute('aria-pressed') !== 'true'));
+          const open = document.querySelectorAll(`#${boardId} .evidence-card[aria-pressed="true"]`).length;
+          document.querySelector(`#${statusId}`).innerHTML = open === total ? doneMsg : `<strong>${open} of ${total} revealed.</strong>${progressMsg}`;
+        });
+      });
+    }
+    setupBoard('force-board', 'force-status', 2, '<strong>Both revealed.</strong> Git permitting a rewrite is not the same as the rewrite being safe.', ' The commits may survive in other clones or reflogs, but you must not rely on that.');
+    setupBoard('exit-board', 'exit-status', 4, '<strong>All four revealed.</strong> Each answer separates what Git can do mechanically from what is safe for the people and history involved.', ' Answer in your head first, then click to check.');
+    document.querySelectorAll('#ops-ladder .ladder-rung').forEach((rung) => {
+      rung.addEventListener('click', () => {
+        const panel = document.querySelector(`#ops-ladder .ladder-panel[data-panel="${rung.dataset.rung}"]`);
+        const isOpen = rung.getAttribute('aria-expanded') === 'true';
+        rung.setAttribute('aria-expanded', String(!isOpen));
+        panel.classList.toggle('is-open', !isOpen);
+      });
+    });
+    function setupQuiz(id, statusId, answer, okMsg, badMsg) {
+      let answered = false;
+      let selected;
+      const retry = document.querySelector(`#${id}-retry`);
+      document.querySelectorAll(`#${id} .quiz-option`).forEach((opt) => opt.addEventListener('click', () => {
+        if (answered) return;
+        answered = true;
+        selected = opt;
+        document.querySelectorAll(`#${id} .quiz-option`).forEach((o) => {
+          o.disabled = true;
+          o.removeAttribute('data-result');
+        });
+        opt.setAttribute('data-result', opt.dataset.choice === answer ? 'correct' : 'incorrect');
+        document.querySelector(`#${statusId}`).innerHTML = opt.dataset.choice === answer ? okMsg : badMsg;
+        retry.hidden = false;
+        retry.focus();
+      }));
+      retry.addEventListener('click', () => {
+        answered = false;
+        document.querySelectorAll(`#${id} .quiz-option`).forEach((o) => { o.disabled = false; o.removeAttribute('data-result'); });
+        document.querySelector(`#${statusId}`).textContent = 'Predict again: which evidence and history does your proposed action preserve?';
+        retry.hidden = true;
+        selected.focus();
+      });
+    }
+    setupQuiz('cq', 'cq-status', 'C',
+      '<strong>Correct — C.</strong> Separate evidence records preserve both reports; integration remains pending verification. Neither report establishes combined end-to-end testing. Inspect the resolved schema and diff, then test the affected behavior in the real project.',
+      '<strong>Reconsider the evidence.</strong> Which report disappears under your choice? Does removing markers establish integrated testing? Retry after separating recorded facts from unverified behavior.');
+    setupQuiz('quiz', 'quiz-status', 'B',
+      '<strong>Correct — B.</strong> When a bad change is already shared, a new corrective commit preserves published ancestry; others who fetched the original are not forced to repair their history. A revert can itself conflict and still needs testing.',
+      '<strong>Reconsider the ownership boundary.</strong> A teammate may already depend on the published commit. Which action preserves that ancestry while correcting behavior? Reflog reads local movements; it does not repair shared content.');
+
+    /* ---------- Reflog recovery rail ---------- */
+    const reflogDetails = {
+      stop: { title: 'Stop making additional history changes', body: 'Every extra reset, rebase, or cleanup can make the situation harder to read. Avoid garbage collection and other cleanup commands while you investigate.', example: 'Do not recreate the work from memory yet. The commit you want may still be reachable through the reflog.' },
+      read: { title: 'Inspect status and the reflog', body: 'Run <span class="mono">git status</span>, then <span class="mono">git reflog --date=local -n 15</span>. A reflog records recent movements of local references, including where <span class="mono">HEAD</span> pointed as branches were switched. It can help find a commit that became unreachable from the current branch after a reset or rebase.', example: 'Identify the exact prior commit by message, action, and graph context — not by a hunch.' },
+      candidate: { title: 'Inspect the candidate before moving anything', body: 'Look at it first: <span class="mono">git show --stat &lt;candidate&gt;</span> and <span class="mono">git log --graph --oneline --decorate --all</span>. <span class="mono">&lt;candidate&gt;</span> is a placeholder for an actual ID from the reflog.', example: 'Inspection is read-only. Nothing has moved yet.' },
+      rescue: { title: 'Preserve it with a new rescue reference', body: '<span class="mono">git branch rescue/recovered-work &lt;candidate&gt;</span> gives the commit a name, so it stays reachable while you decide what to do.', example: 'A new ref is a safe first move: it adds a name and does not rewrite any existing branch.' },
+      compare: { title: 'Compare the rescue ref to the current state', body: '<span class="mono">git diff HEAD rescue/recovered-work</span> or <span class="mono">git log --oneline HEAD..rescue/recovered-work</span> shows what the recovered work contains that your current branch does not.', example: 'Now you can say precisely what was lost and what recovering it would change.' },
+      restore: { title: 'Restore or cherry-pick — then verify', body: 'Decide how to bring the work back based on branch policy: restore it or cherry-pick it. Verify the tests and the history afterward.', example: 'A reflog is not a permanent backup: entries expire, unreachable objects can be pruned, and it is local to your clone.' }
+    };
+    function renderReflog(key) {
+      if (!Object.hasOwn(reflogDetails, key)) {
+        document.querySelector('#reflog-detail').textContent = 'Error: unknown recovery step. Select one of the six labelled steps.';
+        return;
+      }
+      const d = reflogDetails[key];
+      document.querySelectorAll('#reflog-rail .stage-step').forEach((btn) => btn.setAttribute('aria-pressed', String(btn.dataset.recovery === key)));
+      document.querySelector('#reflog-detail').innerHTML = `<h3>${d.title}</h3><p>${d.body}</p><div class="example">${d.example}</div>`;
+    }
+    document.querySelectorAll('#reflog-rail .stage-step').forEach((btn) => btn.addEventListener('click', () => renderReflog(btn.dataset.recovery)));
+    renderReflog('stop');
+
+    /* ---------- Rejected-push simulator ---------- */
+    let ps;
+    const pById = (id) => ps.commits.find((c) => c.id === id);
+    function pAnc(id) {
+      const seen = new Set(), stack = [id];
+      while (stack.length) { const x = stack.pop(); if (seen.has(x)) continue; seen.add(x); pById(x).p.forEach((q) => stack.push(q)); }
+      return seen;
+    }
+    function loadPush() {
+      ps = { commits: [{ id: 'X', p: [] }, { id: 'A', p: ['X'] }, { id: 'B', p: ['X'] }], remote: 'A', track: 'X', local: 'B', n: 0 };
+      renderPush('<strong>Starting state.</strong> You have not fetched yet, so <span class="mono">origin/main</span> still says <span class="mono">X</span>. Try <span class="mono">git push</span>.');
+    }
+    function renderPush(msg) {
+      const idx = (id) => ps.commits.findIndex((c) => c.id === id);
+      const list = (tip) => [...pAnc(tip)].sort((a, b) => idx(b) - idx(a)).join(', ');
+      document.querySelector('#push-graph').textContent =
+        `Illustrative model — not Git output\nremote  main          → ${ps.remote}\norigin/main (yours)   → ${ps.track}\nHEAD → local main    → ${ps.local}\n\nReachable from remote main: ${list(ps.remote)}\nReachable from local main:  ${list(ps.local)}\n\nParent edges:\n${ps.commits.map((c) => `${c.id} → ${c.p.join(', ') || '(root)'}`).join('\n')}`;
+      document.querySelector('#push-remote').textContent = ps.remote;
+      document.querySelector('#push-track').textContent = ps.track;
+      document.querySelector('#push-local').textContent = ps.local;
+      document.querySelector('#push-ok').textContent = pAnc(ps.local).has(ps.remote) ? 'Yes' : 'No';
+      document.querySelector('#push-status').innerHTML = msg;
+    }
+    document.querySelector('#push-push').addEventListener('click', () => {
+      if (ps.remote === ps.local) { renderPush('<strong>Everything up to date.</strong> The remote already names your tip.'); return; }
+      if (pAnc(ps.local).has(ps.remote)) {
+        ps.remote = ps.local;
+        ps.track = ps.remote;
+        renderPush(`<strong>Accepted — a fast-forward update.</strong> The old remote tip was an ancestor of what you pushed. With this normal tracking configuration, origin/main also updates to ${ps.track}. Rebase retains local intent through new identities, not the original local commit. This graph model does not verify file content or tests.`);
+      } else {
+        renderPush(`<strong>Rejected (non-fast-forward).</strong> The remote tip ${ps.remote} is not an ancestor of ${ps.local}. Pushing would make ${ps.remote} unreachable from the remote branch. This is a safety signal, not proof your work is broken.${ps.track !== ps.remote ? ` Your <span class="mono">origin/main</span> is stale (${ps.track}) — you have not seen ${ps.remote} yet.` : ''} Fetch, inspect, integrate.`);
+      }
+    });
+    document.querySelector('#push-force').addEventListener('click', () => {
+      const before = pAnc(ps.remote);
+      ps.remote = ps.local;
+      ps.track = ps.remote;
+      const lost = [...before].filter((x) => !pAnc(ps.local).has(x));
+      renderPush(lost.length
+        ? `<strong>Forced.</strong> The remote now names ${ps.local}. Commit${lost.length > 1 ? 's' : ''} ${lost.join(', ')} ${lost.length > 1 ? 'are' : 'is'} no longer reachable from the remote branch. It may still exist in other clones or reflogs — but you must not rely on that, and its author does not know it was dropped.`
+        : `<strong>Forced, but nothing was lost this time.</strong> A plain push would also have been accepted — the safety check was bypassed for no reason.`);
+    });
+    document.querySelector('#push-fetch').addEventListener('click', () => {
+      ps.track = ps.remote;
+      renderPush(`<strong>Fetched.</strong> <span class="mono">origin/main</span> now names ${ps.track}. Your local <span class="mono">main</span> did not change — fetch does not merge. Compare the two graphs and decide how to integrate.`);
+    });
+    document.querySelector('#push-rebase').addEventListener('click', () => {
+      if (pAnc(ps.local).has(ps.track)) {
+        renderPush(`<strong>Already based on <span class="mono">origin/main</span> (${ps.track}).</strong> Nothing to replay.${ps.track !== ps.remote ? ' But the remote has moved on — you have not fetched yet.' : ''}`);
+        return;
+      }
+      const onTrack = pAnc(ps.track);
+      const idx = (id) => ps.commits.findIndex((c) => c.id === id);
+      const toReplay = [...pAnc(ps.local)].filter((x) => !onTrack.has(x)).sort((a, b) => idx(a) - idx(b));
+      let parent = ps.track;
+      const made = [];
+      toReplay.forEach((id) => { const copy = `${id}′`; ps.commits.push({ id: copy, p: [parent] }); parent = copy; made.push(`${id}→${copy}`); });
+      ps.local = parent;
+      renderPush(`<strong>Rebased onto <span class="mono">origin/main</span>.</strong> Replayed ${made.join(', ')}. The copies are new commits with new IDs — fine for unshared local work; confirm nobody relies on the originals. Inspect the graph and diff, run the tests, then push.`);
+    });
+    document.querySelector('#push-merge').addEventListener('click', () => {
+      if (pAnc(ps.local).has(ps.track)) {
+        renderPush(`<strong>Already up to date with <span class="mono">origin/main</span> (${ps.track}).</strong>${ps.track !== ps.remote ? ' But the remote has moved on — you have not fetched yet.' : ''}`);
+        return;
+      }
+      if (pAnc(ps.track).has(ps.local)) { ps.local = ps.track; renderPush(`<strong>Fast-forward.</strong> Local <span class="mono">main</span> moved to ${ps.track}.`); return; }
+      const id = `X${++ps.n}`;
+      ps.commits.push({ id, p: [ps.local, ps.track] });
+      const prev = ps.local;
+      ps.local = id;
+      renderPush(`<strong>Merged <span class="mono">origin/main</span>.</strong> New commit ${id} records both parents (${prev} and ${ps.track}); existing commits keep their IDs. Verify the result, then push. (Assumes no conflict.)`);
+    });
+    document.querySelector('#push-reset').addEventListener('click', loadPush);
+    loadPush();
+
+    /* ---------- Reading progress is provided by the canonical template ---------- */
+    document.documentElement.classList.add("git-ready");
+</script>
+</body>
+</html>
