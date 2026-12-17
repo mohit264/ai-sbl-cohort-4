@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="VoidInfinity GitHub collaboration L01: understand pull-request comparison, review evidence, mutable revisions and accepted-source provenance across production teams.">
+<title>GH-L01 — Pull Requests Make Changes Reviewable | VoidInfinity</title>
+<style>
+:root{--bg:#191817;--fg:#f2efe9;--sub:#b3ada2;--muted:#8f897f;--line:#39352f;--panel:#211f1b;--panel2:#141311;--accent:#d88768;--accent-dim:#8d5742;--soft:rgba(216,135,104,.12);--good:#a8c293;--bad:#e18470;--blue:#9db8d1;--radius:18px;--max:1120px;--ease:cubic-bezier(.16,1,.3,1)}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:90px}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Arial,sans-serif;-webkit-font-smoothing:antialiased}a{color:var(--fg);text-decoration-color:var(--accent);text-underline-offset:4px}a:hover{color:var(--accent)}button,input,textarea{font:inherit}button{cursor:pointer}button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:4px}::selection{background:var(--accent);color:#171210}.wrap{width:min(var(--max),calc(100% - 48px));margin-inline:auto}.reading-progress{position:fixed;z-index:1000;top:0;left:0;width:0;height:3px;background:var(--accent)}.nav{position:sticky;top:0;z-index:900;background:rgba(25,24,23,.93);backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}.nav-inner{display:flex;align-items:center;justify-content:space-between;gap:22px;min-height:62px}.brand{font-size:13px;font-weight:850;letter-spacing:.04em;white-space:nowrap}.brand span{color:var(--accent)}.navlinks{display:flex;gap:16px;overflow:auto;white-space:nowrap;font-size:12px;color:var(--sub)}.navlinks a{text-decoration:none;color:var(--sub);padding:10px 0}.navlinks a:hover{color:var(--fg)}.hero{padding:88px 0 76px;border-bottom:1px solid var(--line);background:radial-gradient(ellipse at 82% 8%,rgba(216,135,104,.13),transparent 36%),linear-gradient(180deg,#1d1b18,var(--bg))}.eyebrow{margin:0 0 14px;color:var(--accent);text-transform:uppercase;letter-spacing:.13em;font-size:11px;font-weight:850}.hero h1{max-width:950px;font-size:clamp(42px,7.6vw,84px);line-height:1.01;letter-spacing:-.045em;margin:0 0 24px}.hero h1 em{font-style:normal;color:var(--accent)}.lead{max-width:800px;color:var(--sub);font-size:clamp(17px,2vw,21px);line-height:1.65}.promise{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;margin-top:42px;background:var(--line);border:1px solid var(--line)}.promise article{background:var(--panel2);padding:20px}.promise strong{display:block;font-size:14px;margin-bottom:6px}.promise p{margin:0;color:var(--sub);font-size:13px}.note{padding:18px 20px;border-left:3px solid var(--accent);background:var(--soft);color:var(--fg);margin:28px 0}.note p:last-child{margin-bottom:0}.section{padding:78px 0;border-bottom:1px solid var(--line)}.section.alt{background:var(--panel2)}h2{font-size:clamp(30px,4.6vw,50px);line-height:1.1;letter-spacing:-.03em;margin:0 0 18px;max-width:900px}h3{font-size:21px;line-height:1.25;margin:0 0 12px}h4{font-size:16px;margin:0 0 7px}p{margin:0 0 16px}.section-intro{color:var(--sub);max-width:820px;font-size:17px}.small{font-size:13px;color:var(--sub)}.grid{display:grid;gap:14px}.grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}.grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}.card{border:1px solid var(--line);background:var(--panel);padding:22px;border-radius:14px;min-width:0}.card p:last-child{margin-bottom:0}.card p{color:var(--sub)}.card .kicker{font-size:11px;text-transform:uppercase;letter-spacing:.11em;color:var(--accent);font-weight:850;margin-bottom:8px}.num{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;border:1px solid var(--accent-dim);color:var(--accent);font-size:13px;font-weight:800;margin-bottom:12px}.flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:30px 0}.flowstep{position:relative;border:1px solid var(--line);background:#11100e;padding:17px 13px;border-radius:12px;min-height:123px;text-align:left;color:var(--fg)}.flowstep::after{content:"→";position:absolute;right:-12px;top:40%;z-index:2;color:var(--accent);font-weight:900}.flowstep:last-child::after{content:""}.flowstep strong{display:block;font-size:14px;margin-bottom:5px}.flowstep span{display:block;font-size:12px;line-height:1.45;color:var(--sub)}.flowstep[aria-pressed="true"]{border-color:var(--accent);background:var(--soft)}.detailpanel{margin-top:14px;border:1px solid var(--accent-dim);background:#100e0c;padding:24px;border-radius:14px;min-height:170px}.detailpanel .label{font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--accent);font-weight:850}.detailpanel p{color:var(--sub)}.detailpanel .example{padding:13px 15px;margin-top:12px;border-left:2px solid var(--accent);background:var(--soft);color:var(--fg)}.evidence-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);margin-top:30px}.evidence{display:flex;flex-direction:column;align-items:flex-start;gap:10px;border:0;text-align:left;padding:22px;background:var(--panel);color:var(--fg);min-height:180px}.evidence .tag{font-size:10px;color:var(--accent);letter-spacing:.1em;font-weight:850;text-transform:uppercase}.evidence p{color:var(--sub);font-size:13px;margin:0}.evidence .reveal{display:none;padding-top:10px;border-top:1px dashed var(--line);color:var(--fg)}.evidence[aria-pressed="true"]{background:var(--soft);box-shadow:inset 0 0 0 1px var(--accent)}.evidence[aria-pressed="true"] .reveal{display:block}.status{padding:15px 18px;border-left:2px solid var(--accent);background:#100e0c;color:var(--sub);margin-top:18px;min-height:56px}.status strong{color:var(--fg)}.fourstage{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);margin:28px 0}.fourstage button{border:0;text-align:left;background:var(--panel);color:var(--fg);padding:20px;min-height:150px}.fourstage button[aria-pressed="true"]{background:var(--soft);box-shadow:inset 0 3px var(--accent)}.fourstage button .number{display:block;color:var(--accent);font-size:11px;font-weight:850;letter-spacing:.1em;margin-bottom:10px}.fourstage button span:last-child{display:block;color:var(--sub);font-size:13px;margin-top:7px}.controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:32px}.control-card{border:1px solid var(--line);background:var(--panel);border-radius:14px;overflow:hidden}.control-head{display:flex;gap:14px;padding:20px 20px 0;align-items:flex-start}.control-head .num{flex:none}.control-head p{font-size:13px;color:var(--sub);margin-bottom:0}.control-body{padding:15px 20px 22px}.control-body p{font-size:14px;color:var(--sub)}.control-body ul{padding-left:19px;margin:10px 0 16px}.control-body li{margin:6px 0;color:var(--sub);font-size:14px}.split{display:grid;grid-template-columns:1fr 1fr;gap:10px}.mini{padding:13px;background:#11100e;border-radius:10px;border:1px solid var(--line)}.mini strong{font-size:12px;display:block;color:var(--fg);margin-bottom:5px}.mini p{font-size:12px;margin:0}.table-wrap{overflow-x:auto;margin-top:26px}table{width:100%;border-collapse:collapse;min-width:650px}th,td{padding:14px 15px;border-bottom:1px solid var(--line);vertical-align:top;text-align:left}th{color:var(--accent);font-size:11px;text-transform:uppercase;letter-spacing:.09em}td{color:var(--sub);font-size:14px}td:first-child{color:var(--fg);font-weight:750}.code{font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#0e0d0b;border:1px solid var(--line);color:#f4e7da;border-radius:10px;padding:16px;overflow-wrap:anywhere}.term{color:var(--accent);font-weight:800}.callout-good{border-left:3px solid var(--good);padding:16px 18px;background:rgba(168,194,147,.08);margin:18px 0}.callout-warn{border-left:3px solid var(--bad);padding:16px 18px;background:rgba(225,132,112,.08);margin:18px 0}.steps{counter-reset:step;display:grid;gap:10px;margin-top:25px}.step{counter-increment:step;display:grid;grid-template-columns:46px 1fr;gap:15px;padding:17px;background:var(--panel);border:1px solid var(--line);border-radius:12px}.step::before{content:counter(step,decimal-leading-zero);color:var(--accent);font-weight:900;font-size:13px;padding-top:3px}.step p{color:var(--sub);margin:0;font-size:14px}.step strong{display:block;margin-bottom:5px}.contract{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:28px}.contract details,.glossary details{border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:0 17px}.contract summary,.glossary summary{cursor:pointer;padding:17px 25px 17px 0;font-weight:750;position:relative;list-style:none}.contract summary::-webkit-details-marker,.glossary summary::-webkit-details-marker{display:none}.contract summary::after,.glossary summary::after{content:"+";position:absolute;right:0;color:var(--accent);font-size:21px;top:12px}.contract details[open] summary::after,.glossary details[open] summary::after{content:"−"}.contract details p{font-size:14px;color:var(--sub)}.evidence-pill{font-size:12px;color:var(--accent);border-top:1px dashed var(--line);padding-top:12px;margin-top:10px}.quiz{border:1px solid var(--accent-dim);padding:26px;border-radius:16px;background:linear-gradient(150deg,#211c17,#11100e);margin-top:26px}.quiz+.quiz{margin-top:15px}.options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:18px}.option{border:1px solid var(--line);border-radius:10px;background:#11100e;padding:14px;text-align:left;color:var(--fg);font-size:14px}.option:hover{border-color:var(--accent)}.option[disabled]{cursor:default;opacity:.8}.option.correct{border-color:var(--good);background:rgba(168,194,147,.12)}.option.incorrect{border-color:var(--bad);background:rgba(225,132,112,.12)}.answer{display:none;margin-top:16px;padding:15px 17px;background:#0e0d0b;border-left:3px solid var(--accent);color:var(--sub)}.answer.show{display:block}.answer strong{color:var(--fg)}.glossary-tools{display:flex;gap:12px;align-items:center;margin:25px 0 16px}.glossary-tools input{width:min(440px,100%);background:#100e0c;border:1px solid var(--line);border-radius:10px;color:var(--fg);padding:13px 15px}.glossary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.glossary details{padding-inline:15px}.glossary summary{font-size:14px}.glossary details p{font-size:13px;color:var(--sub);margin:0 0 16px}.source-list{display:grid;gap:12px;list-style:none;padding:0}.source-list li{padding:15px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}.source-list a{font-weight:750}.source-list p{margin:6px 0 0;color:var(--sub);font-size:13px}.exit{max-width:820px}.exit textarea{display:block;width:100%;min-height:105px;margin:16px 0;padding:14px;background:#100e0c;border:1px solid var(--line);border-radius:10px;color:var(--fg)}.btn{border:1px solid var(--accent-dim);border-radius:999px;background:var(--soft);color:var(--fg);padding:10px 16px;font-weight:750;font-size:13px}.btn:hover{background:rgba(216,135,104,.22)}.footer{padding:35px 0 55px;color:var(--sub);font-size:12px}.footer-inner{display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap}.footer strong{color:var(--fg)}
+@media(max-width:850px){.nav-inner{align-items:flex-start;padding-top:10px;padding-bottom:8px;flex-direction:column;gap:4px}.navlinks{max-width:100%;width:100%}.hero{padding-top:60px}.promise,.grid.three,.evidence-grid{grid-template-columns:1fr}.flow{grid-template-columns:1fr}.flowstep{min-height:0;padding:14px}.flowstep::after{content:"↓";right:14px;top:auto;bottom:-17px}.flowstep:last-child::after{content:""}.fourstage{grid-template-columns:repeat(2,minmax(0,1fr))}.controls,.grid.two,.contract,.glossary{grid-template-columns:1fr}.section{padding:60px 0}.options{grid-template-columns:1fr}}
+@media(max-width:500px){.wrap{width:min(var(--max),calc(100% - 32px))}.hero h1{font-size:42px}.fourstage{grid-template-columns:1fr}.split{grid-template-columns:1fr}.card{padding:18px}.control-head{padding:18px 18px 0}.control-body{padding:12px 18px 18px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+</style>
+<style>
+footer .lesson-pager {
+  display: flex;
+  width: min(1160px, 100%);
+  margin: 20px auto 0;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+footer .lesson-pager a,
+footer .lesson-pager span.pager-next,
+footer .lesson-pager span:first-child {
+  flex: 1 1 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 20px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  color: var(--fg);
+  transition: border-color .25s var(--ease), background .25s var(--ease);
+}
+footer .lesson-pager a:hover {
+  border-color: var(--accent);
+  background: #241f1a;
+}
+footer .pager-dir {
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+footer .pager-title {
+  font-size: 14px;
+  font-weight: 700;
+}
+footer .lesson-pager .pager-next {
+  text-align: right;
+  align-items: flex-end;
+}
+footer .lesson-pager .is-disabled {
+  opacity: .4;
+  pointer-events: none;
+}
+@media (max-width: 620px) {
+  footer .lesson-pager a,
+  footer .lesson-pager span.pager-next,
+  footer .lesson-pager span:first-child {
+    flex: 1 1 100%;
+  }
+  footer .lesson-pager .pager-next {
+    text-align: left;
+    align-items: flex-start;
+  }
+}
+</style>
+<style>
+.gh-content{min-width:0;overflow-wrap:anywhere;margin-top:28px}.gh-content pre,.gh-transcript{max-width:100%;overflow-x:auto;padding:16px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--fg);font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}.gh-content pre code{overflow-wrap:normal}.gh-content .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}.gh-content blockquote{margin:28px 0;padding:16px 20px;border-left:3px solid var(--accent);background:var(--soft)}.gh-content details{margin:18px 0;padding:18px;border:1px solid var(--line);border-radius:14px}.gh-content summary{cursor:pointer;min-height:44px;font-weight:750}.gh-content details[open] summary{margin-bottom:16px}
+.gh-content .lab-shell,.gh-content .teaching-visual{margin:28px 0;padding:22px;border:1px solid var(--line);border-radius:14px;background:var(--panel);min-width:0}.gh-content .lab-heading{display:grid;grid-template-columns:1fr 1fr;gap:18px}.gh-content .lab-heading>*,.gh-content .visual-state{min-width:0}.gh-content .lab-controls{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}.gh-content .lab-controls button,.gh-content .stage-step,.gh-content .ladder-rung,.gh-content .quiz-option,.gh-content .evidence-card{color:var(--fg);border:1px solid var(--line);background:var(--panel2);border-radius:10px;padding:14px;text-align:left;min-height:44px}.gh-content button:disabled{cursor:default}.gh-content .lab-controls button:hover{border-color:var(--accent)}.gh-content .lab-status,.gh-content .stage-detail{margin:18px 0;padding:18px;border-left:2px solid var(--accent);background:var(--panel2)}.gh-content .loop-strip{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0}.gh-content .loop-strip span{border:1px solid var(--line);padding:8px 12px;border-radius:10px;font-size:13px}.gh-content .is-active,.gh-content [aria-pressed="true"],.gh-content [aria-expanded="true"]{border-color:var(--accent);background:var(--soft)}
+.gh-content .question-queue{list-style:none;padding:0}.gh-content .question-queue li{padding:14px;border-bottom:1px solid var(--line)}.gh-content .question-queue strong{display:block}.gh-content .control-metrics,.gh-content .stage-rail,.gh-content .quiz-grid,.gh-content .visual-snapshots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:20px 0}.gh-content .control-metrics>div,.gh-content .visual-state{padding:16px;border:1px solid var(--line);border-radius:10px}.gh-content .control-metrics output{display:block;font-size:24px;color:var(--accent)}.gh-content .control-metrics span,.gh-content .stage-step span{display:block;font-size:13px;color:var(--sub)}.gh-content .stage-step strong,.gh-content .evidence-card strong{display:block}.gh-content .stage-detail .example{border-left:2px solid var(--accent);padding:14px;background:var(--soft)}.gh-content .ladder-rung{width:100%;display:flex;align-items:center;gap:12px}.gh-content .ladder-rung .num{margin:0;flex-shrink:0}.gh-content .ladder-panel{padding:18px}.gh-content .avoid{display:block;color:var(--bad);margin-top:10px}.gh-content .ladder-list>div{margin:12px 0}.gh-content .evidence-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;background:transparent;border:0}.gh-content .evidence-card .tag,.gh-content .quiz-option .letter{display:block;font-size:12px;color:var(--accent);font-weight:800;margin-bottom:10px}.gh-content .reveal-note{display:block;border-top:1px dashed var(--line);margin-top:14px;padding-top:14px}.gh-content .quiz-option[data-result="correct"]{border-color:var(--good)}.gh-content .quiz-option[data-result="incorrect"]{border-color:var(--bad)}.gh-content .quiz-option p{margin:0}.gh-content figcaption{font-size:21px;font-weight:750;margin-bottom:18px}.gh-content .visual-state strong{display:block;color:var(--accent)}.gh-content .parent-edge{display:block;padding:8px 0}.gh-content .new-identity{border-left:3px solid var(--good)}.gh-content .old-identity{border-left:3px dashed var(--sub)}.gh-content .takeaway-list li{margin:14px 0}
+.gh-ready .gh-content .question-queue li:not(.is-shown),.gh-ready .gh-content .ladder-panel:not(.is-open),.gh-ready .gh-content .evidence-card:not([aria-pressed="true"]) .reveal-note{display:none}
+@media(max-width:760px){.gh-content .lab-heading,.gh-content .stage-rail,.gh-content .quiz-grid,.gh-content .visual-snapshots,.gh-content .evidence-grid{grid-template-columns:minmax(0,1fr)}.gh-content .lab-shell,.gh-content .teaching-visual{padding:16px}.gh-content .control-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.gh-content .visual-flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;list-style:none;padding:0}.gh-content .visual-flow li,.gh-content .visual-state{padding:16px;border:1px solid var(--line);border-radius:10px;background:var(--panel2)}.gh-content .visual-flow strong,.gh-content .visual-flow small{display:block}.gh-content .visual-flow small{color:var(--sub);margin-top:8px}.gh-content .control-stage{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:28px 0}.gh-content .control-list{display:grid;gap:10px}.gh-content .control-list button,.gh-content .contract-card{border:1px solid var(--line);border-radius:14px;padding:18px;background:var(--panel);color:var(--fg);text-align:left;min-height:44px}.gh-content .control-list button span{display:block;color:var(--sub);font-size:13px;margin-top:8px}.gh-content .control-core{border:1px solid var(--line);border-radius:14px;padding:22px;background:var(--panel2);min-width:0}.gh-content .control-tags{padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:8px}.gh-content .control-tags li{padding:8px;border:1px solid var(--line);border-radius:10px;color:var(--sub)}.gh-content .control-tags .is-on{color:var(--fg);border-color:var(--accent);background:var(--soft)}.gh-content .contract-grid,.gh-content .worksheet-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:24px 0}.gh-content .contract-face .idx{display:block;color:var(--accent);font-size:12px;margin-bottom:8px}.gh-content .contract-back{padding-top:14px;margin-top:14px;border-top:1px dashed var(--line);color:var(--sub)}.gh-content .worksheet-field{min-width:0}.gh-content .worksheet-field label{display:block;margin-bottom:8px;font-size:13px;color:var(--sub)}.gh-content input,.gh-content select{max-width:100%;width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;color:var(--fg);background:var(--panel2)}.gh-content .sim-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:20px 0}.gh-content .sim-field label{display:block;font-size:13px;color:var(--sub);margin-bottom:8px}.gh-content .sim-field{min-width:0}.gh-content .sim-toggles{display:grid;gap:10px}.gh-content .sim-toggle{display:flex;gap:12px;align-items:flex-start;padding:12px;border:1px solid var(--line);border-radius:10px}.gh-content .sim-toggle input{width:auto}.gh-ready .gh-content .contract-card:not([aria-pressed="true"]) .contract-back{display:none}
+@media(max-width:760px){.gh-content .visual-flow,.gh-content .control-stage,.gh-content .contract-grid,.gh-content .worksheet-grid,.gh-content .sim-grid{grid-template-columns:minmax(0,1fr)}}
+:not(.gh-ready) body .answer,:not(.gh-ready) body .evidence .reveal{display:block}
+.gh-ready #static-reading{display:none}
+.static-transcript{margin:20px 0;padding:18px;border:1px solid var(--line);border-radius:14px;overflow-wrap:anywhere}
+.static-transcript summary{cursor:pointer;min-height:44px;font-weight:750}
+.quiz-reset{margin-top:14px}.gh-content select:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+</style>
+</head><body>
+<div class="reading-progress" id="progress" aria-hidden="true"></div>
+<header class="nav"><div class="wrap nav-inner"><a class="brand" href="#top">VOIDINFINITY <span>×</span> GITHUB / L01</a><nav class="navlinks" aria-label="Lesson navigation"><a href="../week-01-groundops/GRO-L01-human-infrastructure-layer.html">Home</a><a href="#puzzle">The promise</a><a href="#mechanism">Mechanism</a><a href="#direction">Evidence</a><a href="#flow">Worked trace</a><a href="#review">Diagnosis</a><a href="#at-scale">At scale</a><a href="#practice">Practice</a><a href="#glossary">Glossary</a></nav></div></header>
+<header class="hero" id="top"><div class="wrap"><p class="eyebrow">GitHub collaboration · Lesson 01 · Review the current proposal, not the remembered one</p><h1>“Looks clear.” <em>Then the diff changed.</em></h1><p class="lead">Mira and Dev agree on a change, but their agreement refers to yesterday’s wording. A pull request makes the proposal visible. It does not keep every observation current or make an unsupported claim true.</p><div class="note"><strong>Key question:</strong> What does a pull request add to Git history, which revision does the evidence describe, and what still needs to be verified before and after acceptance?</div><div class="promise"><article><strong>Understand the comparison</strong><p>Read head, base and merge base before interpreting the proposed delta.</p></article><article><strong>Review the evidence</strong><p>Separate discussion, submitted decisions, eligibility and enforcement.</p></article><article><strong>Preserve the handoff</strong><p>Record the accepted source identity without claiming a build or deployment happened.</p></article></div></div></header>
+<main>
+<aside class="wrap note" id="static-reading"><strong>Static reading mode:</strong> scripts are unavailable. Read the flow and evidence-level transcripts, visible card explanations, quiz answers and native disclosures. Buttons do not run models here; use the written predictions and cases. Nothing here is hosted execution evidence.</aside>
+<section class="section" id="puzzle"><div class="wrap"><p class="eyebrow">Part 1 · Begin with the real-world promise</p><h2>Make the change reviewable, not just visible.</h2><p class="section-intro">A useful proposal gives another engineer enough context to challenge its claim and preserve the decision.</p>
+    <div class="grid two"><article class="card"><h3>The promise</h3><p>Mira wants to clarify which evidence exists. Dev needs to judge the current statement, not infer correctness from valid Git objects.</p></article><article class="card"><h3>The failure</h3><p>A friendly comment is treated as an approval, then carried forward after the wording changes. Three distinct boundaries collapse into one green impression.</p></article></div>
+    <div class="gh-content"><h3>“Looks clear.”<br>Then the <span class="signal">diff changed.</span></h3>
+        <p class="lead">Mira's README says, “A static diff check is not a browser test.” Dev comments, “Looks clear.” Mira then changes it to “the browser works.” <strong>Same proposal. Different claim.</strong></p>
+        <aside class="note" aria-label="Opening prediction">
+          <p class="eyebrow">Pause &amp; predict</p>
+          <p>Does the old comment review the new wording? Is it a submitted approval? Would it permit merging? <strong>Give three separate answers before revealing why.</strong></p>
+        </aside>
+        <details><summary>Check your prediction: feedback, approval, or permission?</summary><p><strong>Old feedback is not evidence for the new revision.</strong> The comment concerns earlier wording and is not a submitted approval. Even a submitted approval affects integration according to actual repository policy. Git records content and ancestry, not whether “the browser works” is true.</p></details>
+        <blockquote>Review the change that exists now.<br>Not the one you remember approving.</blockquote>
+        <p class="lesson-meta">Week 4 · 60-minute planned lesson; learner timing unverified · Draft / not approved for release. We follow one synthetic document proposal, not an application change. Short SHA labels are illustrative, not captured output.</p></div><div class="gh-content" id="model"><h3>A proposed revision.<br>Not a certificate of correctness.</h3>
+        <p class="lead">Dev's first shortcut was “It is in Git, so we can merge it.” What does a pull request add on top of two valid commits—and what does it still not guarantee?</p>
+        <p>In Week 3 you learned that Git can tell you what objects exist, how commits relate, and whether branches diverge. It cannot infer whether the change meets the product requirement, whether a reviewer understood the intent, or whether a sensitive change deserves extra scrutiny. The missing piece is a <strong>team-visible proposal and decision</strong>.</p>
+        <p><strong>Your goal:</strong> explain base/head direction, review the diff against intent, separate comments from formal decisions, and identify which guarantees require policy or automated checks.</p>
+        <h3>Think of an edited notice awaiting signoff</h3>
+        <p>Imagine proposing a revised safety notice for a shared workshop. The editor attaches the current notice, a marked-up replacement and a reason. A colleague can suggest wording or sign off the replacement. If the editor changes it after signoff, the signature on yesterday's text cannot tell us whether today's text was inspected. And signing “the machine works” does not run the machine.</p>
+        <div class="table-wrap" role="region" aria-label="Notice-to-proposal mapping" tabindex="0"><table>
+          <thead><tr><th>Familiar element</th><th>Pull-request counterpart</th><th>Useful prediction</th></tr></thead><tbody>
+          <tr><td data-label="Familiar element"><span>Current notice being replaced</span></td><td data-label="Pull-request counterpart"><span>Base branch and its recorded revision</span></td><td data-label="Useful prediction"><span>Changing the destination changes the comparison context</span></td></tr>
+          <tr><td data-label="Familiar element"><span>Marked-up proposed replacement</span></td><td data-label="Pull-request counterpart"><span>Head branch, current head SHA and full PR diff</span></td><td data-label="Useful prediction"><span>A branch name alone does not identify fixed content</span></td></tr>
+          <tr><td data-label="Familiar element"><span>Reason and supporting notes</span></td><td data-label="Pull-request counterpart"><span>Intent and author evidence</span></td><td data-label="Useful prediction"><span>A claim needs evidence of the right kind</span></td></tr>
+          <tr><td data-label="Familiar element"><span>Suggested wording versus submitted signoff</span></td><td data-label="Pull-request counterpart"><span>Comment versus submitted Approve review</span></td><td data-label="Useful prediction"><span>Discussion is not automatically approval</span></td></tr>
+          <tr><td data-label="Familiar element"><span>Revised notice after signoff</span></td><td data-label="Pull-request counterpart"><span>New head commit after review</span></td><td data-label="Useful prediction"><span>Reinspect the current diff; check stale-review policy</span></td></tr>
+          <tr><td data-label="Familiar element"><span>Office's acceptance rule</span></td><td data-label="Pull-request counterpart"><span>Repository policy and permissions</span></td><td data-label="Useful prediction"><span>Signoff is enforced only by the actual rule</span></td></tr>
+          </tbody></table></div>
+        <aside class="callout-warn"><p class="eyebrow">Where the analogy stops</p><p>A PR is a <strong>hosted discussion about Git history</strong>, not a physical form or a new Git object. GitHub computes comparisons and applies configured rules; signatures only model review decisions. <strong>Neither signoff nor policy proves build, browser or runtime correctness.</strong></p></aside></div>
+    <div class="note"><strong>First principle:</strong> content identity, human judgment and authorization are different data. A pull request brings them into one conversation; it does not make one substitute for another.</div>
+    <div class="grid three"><article class="card"><h3>Proposal</h3><p>What exact change is being offered, and where should it go?</p></article><article class="card"><h3>Decision</h3><p>Who inspected what, and which explicit decision did they submit?</p></article><article class="card"><h3>Outcome</h3><p>What was actually accepted, built or run? Name each boundary separately.</p></article></div></div></section>
+<section class="section alt" id="mechanism"><div class="wrap"><p class="eyebrow">Part 2 · Derive the architecture</p><h2>The proposal is a changing comparison, not a frozen document.</h2><p class="section-intro">Open the comparison model before trusting the review interface.</p>
+    <div class="flow"><button class="flowstep" data-flow="0" aria-pressed="true"><strong>1. Identify</strong><span>Name head and destination</span></button><button class="flowstep" data-flow="1" aria-pressed="false"><strong>2. Compare</strong><span>Read the proposed delta</span></button><button class="flowstep" data-flow="2" aria-pressed="false"><strong>3. Inspect</strong><span>Connect intent to evidence</span></button><button class="flowstep" data-flow="3" aria-pressed="false"><strong>4. Re-evaluate</strong><span>Refresh changed assumptions</span></button><button class="flowstep" data-flow="4" aria-pressed="false"><strong>5. Accept</strong><span>Record the resulting source</span></button></div><div class="detailpanel" id="flow-detail" aria-live="polite"><span class="label">Boundary 1</span><h3>Name head and destination</h3><p>The head branch carries proposed changes; the base branch receives them. Record the repository and current commit identities. A branch label can move, so a remembered label does not identify the content that someone inspected.</p><div class="example"><strong>Example:</strong> feature/add-status-description at c3d4e5f proposes integration into main at a1b2c3d.</div></div>
+    <div class="grid two"><article class="card"><h3>Git objects do not contain the whole review</h3><p>Commits identify trees and parents. The hosted PR adds a destination, discussion, review decisions and platform state. Cloning the repository does not turn that entire hosted conversation into commit objects. Preserve useful rationale in appropriate durable records as well as in review threads.</p></article><article class="card"><h3>Branch labels are references, not evidence IDs</h3><p>Two browser tabs may show the same branch name while referring to different revisions or observations. Record commit identities and refresh the full comparison when the proposal changes. Do not present a screenshot of a branch label as proof of exactly which bytes were reviewed.</p></article></div>
+    <h3>Why a three-dot diff exists</h3><p>Let X be the common ancestor, B the current base tip and H the feature head. A comparison of B’s tree directly with H’s tree includes differences caused by new base-only changes. A merge-base-to-H comparison instead asks what the feature introduced since the shared starting point. GitHub’s PR view uses that three-dot idea. This is a question about a proposed delta, not a guarantee of the final integrated tree.</p>
+    <div class="code">Illustrative history: X → B on main; X → H on feature.<br>Review comparison: merge-base(B, H) → H.<br>Integration question: what happens when B and H are combined?</div>
+    <p>These are related but different questions. A base-only change may leave the topic diff looking the same while breaking its assumptions. If the branch is updated, the destination is changed, or the histories are more complex, inspect the actual comparison. Also distinguish <code>git diff A..B</code>, which compares endpoint trees, from <code>git log A..B</code>, which selects commits reachable from B but not A. Similar notation does not make those operations equivalent.</p>
+    <p><strong>Visible is not necessarily complete:</strong> diff limits, collapsed/generated files and display filters can hide content from the current view. “I read everything on screen” does not establish that the full proposed change was inspected. Check the current comparison and any omitted content before bounding the review.</p>
+    <details class="static-transcript" id="flow-transcript"><summary>Static transcript: all five comparison boundaries</summary>
+      <p><strong>Identify:</strong> name the repository, head and destination by current commit identities. A branch label can move.</p>
+      <p><strong>Compare:</strong> the three-dot comparison runs from a merge base to the head; it describes the topic delta, not every effect of integrating with the latest destination. A base-only consumer change can alter risk without a new feature commit.</p>
+      <p><strong>Inspect:</strong> connect the full diff to intent and bounded evidence. A diff check is not a browser request; drafting a pending comment is not submitting a review.</p>
+      <p><strong>Re-evaluate:</strong> changed commits, destination, merge base or eligibility require checking current comparison and rules. Do not equate head identity with unchanged review context.</p>
+      <p><strong>Accept:</strong> record the resulting application revision under the selected merge method, not a moving feature branch or synthetic README identity.</p>
+    </details>
+    <div class="note"><strong>Prediction:</strong> main changes a response field used by the proposed frontend. No feature commit changes. Can the PR diff be unchanged while integration risk changes? Give a reason before opening the explanation.</div>
+    <details><summary>Compare the changed-base reasoning</summary><p>Yes: the reviewed delta is not a complete execution model of the combined application. A base-only change can break an assumption without changing the topic diff.</p></details></div></section>
+<section class="section" id="direction"><div class="wrap"><p class="eyebrow">Part 3 · The incident</p><h2>Name what each observation actually proves.</h2><p class="section-intro">Read the destination and current head before interpreting comments, checks or an approval badge.</p>
+    <div class="gh-content"><h3>Head proposes.<br>Base receives.</h3>
+        <p class="lead"><code>feature/add-status-description</code> contains two commits not yet on <code>main</code>. Which branch should receive the change? <strong>Read the direction before reading the diff.</strong></p>
+        <aside class="callout-warn"><p class="eyebrow">Two ways the comparison can mislead</p><ul><li><strong>Wrong base:</strong> selecting feature as the destination changes the question and can show the wrong delta; swapping a three-dot comparison is not necessarily a simple sign reversal.</li><li><strong>Changed head:</strong> a new push may mean the current change is not the one already reviewed.</li></ul></aside>
+        <p>The first-principles problem is not “How do I click New pull request?” It is: <strong>How can people share the exact proposed delta, discuss its meaning, and keep the decision associated with the reviewed revision?</strong></p>
+        <figure class="teaching-visual" id="proposal-boundaries"><figcaption>Proposal direction: head into base, not proof into runtime</figcaption>
+          <ol class="visual-flow"><li><strong>Head c3d4e5f</strong><small>feature/add-status-description</small></li><li><strong>Proposal boundary</strong><small>Intent · full diff · evidence · review</small></li><li><strong>Base a1b2c3d</strong><small>main receives the proposal</small></li></ol>
+          <p class="visual-state">Policy decision → accepted main e5f6a7b · Runtime still untested</p>
+          <details class="visual-transcript"><summary>ASCII transcript: proposal boundaries</summary><pre class="gh-transcript"><code>PROPOSAL BOUNDARY
+head feature/add-status-description @ c3d4e5f
+       -- proposes integration into --&gt; base main @ a1b2c3d
+       [intent + full diff + evidence + review]
+                       |
+                 policy decision
+                       v
+ACCEPTED SOURCE: main @ e5f6a7b (illustrative merge result)
+RUNTIME: still untested by this proposal</code></pre></details>
+        </figure>
+        <div id="dir-board" class="evidence-grid" role="group" aria-label="Six parts of a pull request; click each to reveal">
+          <button class="evidence-card" type="button" aria-pressed="false"><span class="tag">Base</span><strong>The branch receiving the change</strong><span class="reveal-note">Often <span class="mono">main</span>. Check it first: the wrong base describes the wrong delta.</span></button>
+          <button class="evidence-card" type="button" aria-pressed="false"><span class="tag">Head / compare</span><strong>The branch carrying the change</strong><span class="reveal-note">Often a short-lived <span class="mono">feature/...</span> branch. New commits pushed to it change the proposal after review.</span></button>
+          <button class="evidence-card" type="button" aria-pressed="false"><span class="tag">Commits</span><strong>Reachable history differences</strong><span class="reveal-note">They describe the platform's comparison. They are not a substitute for reading the final diff.</span></button>
+          <button class="evidence-card" type="button" aria-pressed="false"><span class="tag">Diff</span><strong>Changed lines and files relative to the base</strong><span class="reveal-note">Review the whole intended delta, not only the last commit message.</span></button>
+          <button class="evidence-card" type="button" aria-pressed="false"><span class="tag">Conversation</span><strong>Questions, responses, summaries, outcome</strong><span class="reveal-note">A future engineer should be able to learn why the change was made from here and from the final diff.</span></button>
+          <button class="evidence-card" type="button" aria-pressed="false"><span class="tag">Review decision</span><strong>Comment, Approve, or Request changes</strong><span class="reveal-note">An explicit action. A line comment by itself is not automatically an approval.</span></button>
+        </div>
+        <p id="dir-status" class="lab-status evidence-status" role="status" aria-live="polite"><strong>0 of 6 revealed.</strong> The first-principles problem is not “how do I click New pull request?”</p></div><div class="evidence-grid" id="evidence-board"><button class="evidence" aria-pressed="false"><span class="tag">Observation 1</span><strong>The head branch contains two commits.</strong><p>Predict its scope before revealing the limit.</p><span class="reveal">That identifies a history difference, not whether the proposal solves the stated problem or has been inspected.</span></button><button class="evidence" aria-pressed="false"><span class="tag">Observation 2</span><strong>The reviewer wrote “looks clear.”</strong><p>Predict its scope before revealing the limit.</p><span class="reveal">A comment records feedback. Check whether a formal review was submitted and what revision the feedback concerned.</span></button><button class="evidence" aria-pressed="false"><span class="tag">Observation 3</span><strong>The review says Approved.</strong><p>Predict its scope before revealing the limit.</p><span class="reveal">Check reviewer eligibility, the current diff and the effective stale-review policy. The label does not execute an application test.</span></button><button class="evidence" aria-pressed="false"><span class="tag">Observation 4</span><strong>The last commit fixes the requested sentence.</strong><p>Predict its scope before revealing the limit.</p><span class="reveal">Read the complete current diff for remaining or newly introduced changes; the final commit is only part of the proposal.</span></button><button class="evidence" aria-pressed="false"><span class="tag">Observation 5</span><strong>The PR is mergeable.</strong><p>Predict its scope before revealing the limit.</p><span class="reveal">Mechanical compatibility and configured requirements do not prove every desired quality property was checked.</span></button><button class="evidence" aria-pressed="false"><span class="tag">Observation 6</span><strong>A resulting SHA is recorded.</strong><p>Predict its scope before revealing the limit.</p><span class="reveal">Identify what repository and content it names. A synthetic README commit is not the source of the starter application.</span></button></div><p class="status" id="evidence-status" role="status"><strong>0 of 6 opened.</strong> Evidence about one boundary is not proof of the next.</p><div class="callout-warn"><strong>The evidence must match the claim.</strong> A genuine review of “the browser works” is not itself a browser observation. Do not convert a statement about the document into a claim about a running service.</div></div></section>
+<section class="section alt" id="decisions"><div class="wrap"><p class="eyebrow">Part 4 · Levels of evidence</p><h2>Proposed, reviewed, eligible, accepted.</h2><p class="section-intro">Keep the platform’s state and the engineer’s confidence separate.</p>
+    <details class="static-transcript" id="stage-transcript"><summary>Static transcript: all four evidence levels</summary>
+      <p><strong>Proposed:</strong> the PR exposes a delta and explanation; nobody necessarily inspected it and no automated check necessarily exists.</p>
+      <p><strong>Reviewed:</strong> a submitted decision records feedback on particular content. A line comment is not an approval; eligibility and stale-review handling depend on actual rules.</p>
+      <p><strong>Eligible:</strong> requirements and permissions permit an operation or an applicable exception skips a requirement. Permission is not proof of correct reasoning or runtime behavior.</p>
+      <p><strong>Accepted:</strong> identify the actual target result and route. An indirectly merged PR can be marked merged even without satisfying its own protection requirements; the badge alone does not demonstrate the intended approved route. Source identity is not installation, build or deployment evidence.</p>
+    </details>
+    <div class="fourstage"><button data-stage="proposed" aria-pressed="true"><span class="number">Level 01 · Proposed</span><strong>The change is visible</strong><span>Existence is not review.</span></button><button data-stage="reviewed" aria-pressed="false"><span class="number">Level 02 · Reviewed</span><strong>Someone submitted a decision</strong><span>Review is not enforcement.</span></button><button data-stage="eligible" aria-pressed="false"><span class="number">Level 03 · Eligible</span><strong>Current conditions permit integration</strong><span>Permission is not correctness.</span></button><button data-stage="accepted" aria-pressed="false"><span class="number">Level 04 · Accepted</span><strong>The target contains the result</strong><span>Source is not deployment.</span></button></div><div class="detailpanel" id="stage-detail" aria-live="polite"><span class="label">Level 01 · Proposed</span><h3>The change is visible</h3><p>A PR exposes a proposed delta and its explanation. No one has necessarily inspected the claim, and the repository may have no automated checks at all.</p><div class="example"><strong>Example:</strong> Two commits and an open PR establish a proposal, not an accepted application version.</div></div><div class="gh-content"><h3>What review decisions do—and do not—mean</h3>
+        <p class="lead">Before flipping a card, say what the decision records—and whether it enforces anything. The last three cards separate documented behavior from judgment and teaching assumptions.</p>
+        <div id="dec-grid" class="contract-grid cols-3" role="group" aria-label="Six cards about review decisions, click to flip">
+          <button class="contract-card" type="button" aria-pressed="false"><div class="contract-inner">
+            <div class="contract-face"><span class="idx">01</span><strong>Comment</strong></div>
+            <div class="contract-face contract-back"><strong>Feedback without declaring approval or requesting changes.</strong></div>
+          </div></button>
+          <button class="contract-card" type="button" aria-pressed="false"><div class="contract-inner">
+            <div class="contract-face"><span class="idx">02</span><strong>Approve</strong></div>
+            <div class="contract-face contract-back"><strong>Records a positive decision. A PR author cannot approve their own PR.</strong></div>
+          </div></button>
+          <button class="contract-card" type="button" aria-pressed="false"><div class="contract-inner">
+            <div class="contract-face"><span class="idx">03</span><strong>Request changes</strong></div>
+            <div class="contract-face contract-back"><strong>Records that updates are needed — but does not block merging unless pull-request requirements are configured.</strong></div>
+          </div></button>
+          <button class="contract-card" type="button" aria-pressed="false"><div class="contract-inner">
+            <div class="contract-face"><span class="idx">04</span><strong>Documented fact</strong></div>
+            <div class="contract-face contract-back"><strong>GitHub behaviors in the linked docs on the access date: bypass by admins unless disabled; stale approvals dismissed if configured.</strong></div>
+          </div></button>
+          <button class="contract-card" type="button" aria-pressed="false"><div class="contract-inner">
+            <div class="contract-face"><span class="idx">05</span><strong>Engineering judgment</strong></div>
+            <div class="contract-face contract-back"><strong>Require a second person for shared production code, and make review evidence proportional to risk.</strong></div>
+          </div></button>
+          <button class="contract-card" type="button" aria-pressed="false"><div class="contract-inner">
+            <div class="contract-face"><span class="idx">06</span><strong>Teaching simplification</strong></div>
+            <div class="contract-face contract-back"><strong>One approving review is a baseline. Real teams may need code owners, several teams, compliance evidence or separation of duties.</strong></div>
+          </div></button>
+        </div>
+        <p id="dec-status" class="lab-status evidence-status" role="status" aria-live="polite"><strong>0 of 6 reviewed.</strong> Flip every card to keep fact, judgment and simplification apart.</p>
+        <blockquote>A review decision is a signal.<br>Enforcement is a policy.</blockquote>
+        <p><strong>Review freshness has more than one control:</strong> stale dismissal can follow a changed reviewed diff or merge base, not only a new head SHA. “Require approval of the most recent reviewable push” is distinct: it requires approval by someone other than the latest pusher without dismissing every existing approval. Inspect the selected control, current comparison and qualifying reviewers rather than generalizing this lesson's fixed-base trace.</p>
+        <p><strong>Accepted is not an approval audit:</strong> GitHub can mark a PR indirectly merged when its commits become reachable through another integration, even if its own requirements were not satisfied. Verify the intended route separately. GitHub rebase-and-merge creates new commit SHAs and updates committer information; it is not the same as a local rebase that may do nothing. See <a href="https://docs.github.com/en/pull-requests/reference/pull-request-merges">GitHub merge semantics</a>.</p>
+        <p><strong>Preserve the actual result:</strong> merge-commit integration retains feature ancestry and adds a merge point; squash creates one new combined commit; hosted rebase-and-merge creates new identities without a merge commit and can drop originally empty commits. Record the repository, accepted target SHA, PR head, method and observation time. Do not infer this route from a later moving branch tip.</p>
+        <aside class="callout-warn"><p class="eyebrow">Points to note</p><ul>
+          <li><strong>Request changes is not an automatic block:</strong> the relevant PR requirements must be configured.</li>
+          <li><strong>Permissions matter:</strong> owners/admins may bypass some requirements unless policy disables it; an author cannot approve their own PR.</li>
+          <li><strong>Approval can become stale:</strong> when configured, a code-modifying push can dismiss the old approval.</li>
+        </ul><p>These are documented behaviors, not universal policy recommendations. See <a href="https://docs.github.com/en/pull-requests/how-tos/review-pull-requests/reviewing-proposed-changes-in-a-pull-request">GitHub review behavior</a> (accessed 2026-10-19).</p></aside></div>
+    <div class="grid two"><article class="card"><h3>Approval carries scope</h3><p>A reviewer can reasonably approve a narrow documentation clarification without assessing the production API. Record that scope instead of letting later readers infer a wider certification.</p></article><article class="card"><h3>Policy carries conditions</h3><p>A repository can require eligible approvals or dismiss stale ones. That determines whether a review counts toward a gate, not whether the reviewer’s reasoning was complete.</p></article></div>
+    <div class="note"><strong>Do not infer automatic behavior from a mental model.</strong> “The old review is not evidence for the new claim” is an engineering conclusion. Whether GitHub dismisses or still counts it is a separate product-policy question.</div></div></section>
+<section class="section" id="contract"><div class="wrap"><p class="eyebrow">Part 5 · Mechanism controls</p><h2>Make the next decision auditable.</h2><p class="section-intro">Choose controls that close a specific information gap rather than adding ritual.</p>
+    <div class="controls"><article class="control-card"><div class="control-head"><span class="num">1</span><div><h3>State intent and non-goals</h3><p>Connect the control to its failure mode.</p></div></div><div class="control-body"><p>Explain the requirement, consequence and excluded work before asking for review. A change without a claim gives the reviewer no clear target.</p><div class="split"><div class="mini"><strong>Useful evidence</strong><p>A short description aligned with the actual diff.</p></div><div class="mini"><strong>Limit</strong><p>An elegant description cannot compensate for unrelated bundled changes.</p></div></div></div></article><article class="control-card"><div class="control-head"><span class="num">2</span><div><h3>Tie evidence to the revision</h3><p>Connect the control to its failure mode.</p></div></div><div class="control-body"><p>Record the current head and what each check exercised. Refresh the evidence when the compared content or assumptions change.</p><div class="split"><div class="mini"><strong>Useful evidence</strong><p>A named check or observation with revision and scope.</p></div><div class="mini"><strong>Limit</strong><p>A screenshot of a green badge without identity leaves a provenance gap.</p></div></div></div></article><article class="control-card"><div class="control-head"><span class="num">3</span><div><h3>Separate decision from enforcement</h3><p>Connect the control to its failure mode.</p></div></div><div class="control-body"><p>Submit the appropriate review decision and verify whether it qualifies under the actual branch rules.</p><div class="split"><div class="mini"><strong>Useful evidence</strong><p>Current review state, reviewer eligibility and matching requirements.</p></div><div class="mini"><strong>Limit</strong><p>A review process without an enforced boundary can still allow direct updates.</p></div></div></div></article></div><div class="gh-content"><h3>Build a proposal someone else can judge.</h3>
+        <p class="lead">Mira has committed the change. What else does Dev need? Attach each missing piece and explain which gap it closes.</p>
+        <p><strong>This is a collection plan, not a certificate.</strong> Checking an item does not verify that its evidence exists.</p>
+        <div class="control-stage">
+          <div id="control-list" class="control-list" role="group" aria-label="Attach each piece of a reviewable proposal">
+            <button type="button" data-control="Intent" aria-pressed="false">Intent <span>What problem or requirement is addressed, and why now?</span></button>
+            <button type="button" data-control="Scope" aria-pressed="false">Scope <span>Which base branch and head branch are being compared?</span></button>
+            <button type="button" data-control="Evidence" aria-pressed="false">Evidence <span>Which commits and file changes? What was run, and what is untested?</span></button>
+            <button type="button" data-control="Review" aria-pressed="false">Review <span>Who inspected it, what was raised, what decision was submitted?</span></button>
+            <button type="button" data-control="Outcome" aria-pressed="false">Integration outcome <span>Merged, closed without merge, or unresolved? Which commit is the result?</span></button>
+          </div>
+          <div id="control-core" class="control-core" role="img" aria-label="Proposal with zero of five pieces attached">
+            <div>
+              <p class="eyebrow">Proposal</p>
+              <h3>Attach each piece</h3>
+              <ul id="control-tags" class="control-tags" aria-hidden="true"><li>Intent</li><li>Scope</li><li>Evidence</li><li>Review</li><li>Outcome</li></ul>
+            </div>
+          </div>
+        </div>
+        <div class="control-metrics" aria-label="Attachment counts">
+          <div><output id="control-count">0 / 5</output><span>pieces attached</span></div>
+          <div><output id="control-remark">Plan incomplete</output><span>planning state, evidence unverified</span></div>
+        </div>
+        <aside class="note"><p class="eyebrow">Why these five?</p><ul>
+          <li><strong>Intent:</strong> content alone does not explain the problem or why it matters now.</li>
+          <li><strong>Scope:</strong> a change is relative to a destination.</li>
+          <li><strong>Evidence:</strong> intent is not proof of behavior; name what ran and what did not.</li>
+          <li><strong>Review:</strong> authors can miss mistakes; record who inspected what and their decision.</li>
+          <li><strong>Outcome:</strong> branch names move; record whether integration happened and its exact revision.</li>
+        </ul></aside>
+        <p class="prose">A pull request gathers this information into one shared discussion around proposed changes. GitHub displays its conversation, commits, and file diffs; configured integrations may also surface checks. The exact page layout can change, but the architecture is the same: a proposed branch is compared with a target branch, and humans and configured automation contribute evidence before integration. See GitHub's <a href="https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/about-pull-requests">pull-request overview</a> and <a href="https://docs.github.com/en/pull-requests/how-tos/review-pull-requests/reviewing-proposed-changes-in-a-pull-request">review workflow</a> (accessed 2026-10-19).</p>
+        <h3>Read the direction correctly</h3>
+        <ul>
+          <li><strong>Base</strong> is the branch receiving the proposed change, often <code>main</code>.</li>
+          <li><strong>Head/compare</strong> is the branch carrying the proposed change, often a short-lived <code>feature/...</code> branch.</li>
+          <li><strong>Commits</strong> describe reachable history differences according to the platform's comparison; they are not a substitute for reading the final diff.</li>
+          <li><strong>Diff</strong> displays changed lines/files relative to the selected base. Review the whole intended delta, not only the last commit message.</li>
+          <li><strong>Conversation</strong> captures design questions, responses, review summaries, and the eventual outcome.</li>
+          <li><strong>Review decision</strong> is an explicit “Comment,” “Approve,” or “Request changes” action. These options communicate different intent; a line comment by itself is not automatically an approval.</li>
+        </ul>
+        <blockquote>A pull request proposes integration.<br>It does not certify deployment.</blockquote>
+        <p>It is <strong>not a new Git object type</strong> or a guarantee that CI exists. Runtime correctness needs separate evidence.</p></div></div></section>
+<section class="section alt" id="flow"><div class="wrap"><p class="eyebrow">Part 6 · Worked example from first principles</p><h2>Follow Mira’s proposal through revision and acceptance.</h2><p class="section-intro">Hold the base steady first, then change one variable at a time to see why old evidence becomes insufficient.</p>
+    <div class="gh-content"><h3>Follow one proposal through the system</h3>
+        <p class="lead">The flow below is a reasoning model; it does not imply every organization uses the same branch naming or merge method.</p>
+        <div id="flow-rail" class="stage-rail cols-3" role="group" aria-label="Six steps of a pull request">
+          <button class="stage-step" type="button" data-proposal="commit" aria-pressed="true"><span class="idx">01</span><strong>Author commits &amp; pushes</strong><span>On a feature branch</span></button>
+          <button class="stage-step" type="button" data-proposal="compare" aria-pressed="false"><span class="idx">02</span><strong>Host compares</strong><span>Branch versus base <span class="mono">main</span></span></button>
+          <button class="stage-step" type="button" data-proposal="expose" aria-pressed="false"><span class="idx">03</span><strong>PR exposes the proposal</strong><span>Intent, commits, diff, discussion</span></button>
+          <button class="stage-step" type="button" data-proposal="inspect" aria-pressed="false"><span class="idx">04</span><strong>Reviewer inspects</strong><span>Comments and a submitted review</span></button>
+          <button class="stage-step" type="button" data-proposal="respond" aria-pressed="false"><span class="idx">05</span><strong>Author responds</strong><span>Changes or explanation</span></button>
+          <button class="stage-step" type="button" data-proposal="gate" aria-pressed="false"><span class="idx">06</span><strong>Policy decides</strong><span>Merge, then record the SHA</span></button>
+        </div>
+        <div id="proposal-detail" class="stage-detail" role="region" aria-live="polite" aria-label="Selected pull request step"></div>
+        <div class="code gh-transcript" style="white-space:pre; margin-top:36px;">Author edits local files
+        ↓
+Author commits on a feature branch
+        ↓ push
+GitHub stores the branch and compares it with base `main`
+        ↓
+PR exposes intent + commits + diff + discussion
+        ↓
+Reviewer inspects evidence, leaves comments and submits a review
+        ↓
+Author responds with changes or explanation
+        ↓
+Policy and configured checks decide whether merge is allowed
+        ↓
+Accepted change becomes reachable from the target branch</div>
+        <aside class="note"><p class="eyebrow">Follow the responsibility, not just the arrows</p><ul>
+          <li><strong>Author:</strong> explain the change and bound the evidence. Git transports the commits; the PR makes the proposal shared.</li>
+          <li><strong>Reviewer:</strong> inspect intent, correctness, compatibility, security and operational behavior—not just spelling.</li>
+          <li><strong>Policy:</strong> enforce configured review/check conditions.</li>
+          <li><strong>Integration:</strong> the merge method determines the accepted history. Record its resulting SHA as the next stage's exact input.</li>
+        </ul></aside>
+        <h3>Worked trace: one proposal, several revisions</h3>
+        <p>Assume <code>main</code> stays at <code>a1b2c3d</code> until merge; the feature history is <code>a1b2c3d → b2c3d4e → c3d4e5f → d4e5f6a</code>. The PR proposes <strong>head into base</strong>, never the reverse. GitHub's PR diff uses a merge-base comparison; with this unchanged, ancestral base, the common ancestor is <code>a1b2c3d</code>. If the base advances, inspect the actual comparison rather than assuming a two-tip subtraction.</p>
+        <div class="table-wrap" role="region" aria-label="Revision-by-revision trace" tabindex="0"><table>
+          <thead><tr><th>Step</th><th>Base ← head</th><th>Intent, evidence and decision</th></tr></thead><tbody>
+          <tr><td data-label="Step"><span>Proposal revision 1</span></td><td data-label="Base ← head"><span><code>main@a1b2c3d ← feature@c3d4e5f</code></span></td><td data-label="Intent, evidence and decision"><span><code>b2c3d4e</code> adds a checklist; <code>c3d4e5f</code> clarifies static-check limits. Mira describes both commits and the full README diff; no browser test is claimed</span></td></tr>
+          <tr><td data-label="Step"><span>Comment, then review</span></td><td data-label="Base ← head"><span><code>a1b2c3d ← c3d4e5f</code></span></td><td data-label="Intent, evidence and decision"><span>Dev's line comment is feedback. Only submitting Approve records an approval; whether it counts depends on Dev's eligibility and the rule</span></td></tr>
+          <tr><td data-label="Step"><span>Predict before revision 2</span></td><td data-label="Base ← head"><span><code>a1b2c3d ← d4e5f6a</code></span></td><td data-label="Intent, evidence and decision"><span>Mira changes the sentence to “the browser works.” Does approval of <code>c3d4e5f</code> establish review of this new claim?</span></td></tr>
+          <tr><td data-label="Step"><span>Inspect revision 2</span></td><td data-label="Base ← head"><span><code>a1b2c3d ← d4e5f6a</code></span></td><td data-label="Intent, evidence and decision"><span>No. Dev must inspect the full current diff and ask for evidence or correction. With applicable stale-approval dismissal, the changed diff dismisses the old approval; without it, policy may still count old approval</span></td></tr>
+          <tr><td data-label="Step"><span>Accepted revision</span></td><td data-label="Base ← head"><span><code>main@e5f6a7b</code></span></td><td data-label="Intent, evidence and decision"><span>Only after resolving the claim and obtaining the required current decision should integration proceed. This illustrative merge-commit result is recorded separately from head; squash/rebase may yield different identities</span></td></tr>
+          </tbody></table></div>
+        <aside class="callout-warn"><p class="eyebrow">Read the trace carefully</p><p><strong>The final row is conditional.</strong> It does not claim the unsupported sentence was accepted or that any command ran. Resolve the claim and meet the current rules first.</p></aside>
+        <figure class="teaching-visual" id="revision-evidence"><figcaption>Same proposal, changed revision: old approval is not new evidence</figcaption>
+          <ol class="visual-flow"><li><strong>Reviewed c3d4e5f</strong><small>Base a1b2c3d · Dev submits approval</small></li><li><strong>Current d4e5f6a</strong><small>Changed wording · reinspect full diff</small></li><li><strong>Fresh decision</strong><small>Resolve claim · satisfy actual rules</small></li></ol>
+          <p class="visual-state">Stale dismissal on: approval dismissed. Off: old approval may still count, not prove inspection.</p>
+          <details class="visual-transcript"><summary>ASCII transcript: changing revision</summary><pre class="gh-transcript"><code>REVIEWED: base a1b2c3d ← head c3d4e5f -- Dev submits approval
+                                      |
+                                changed wording
+                                      v
+CURRENT:  base a1b2c3d ← head d4e5f6a -- old review is not new evidence
+                                      |
+                  applicable stale dismissal? yes: approval dismissed
+                                              no: may still count
+                                      |
+                         inspect + resolve + fresh decision</code></pre></details>
+        </figure></div>
+    <div class="grid two"><article class="card"><h3>The revision that was inspected</h3><p>At c3d4e5f, the document says a static diff check is not a browser test. The review concerns that bounded statement. After d4e5f6a claims the browser works, ask for a real observation or correct the wording before accepting it.</p></article><article class="card"><h3>The revision that is accepted</h3><p>The final row is conditional: resolve the unsupported claim and satisfy current policy first. The resulting accepted identity depends on merge method. Record that result rather than assuming it equals the feature head.</p></article></div>
+    <div class="callout-warn"><strong>This rail is a teaching model.</strong> Its clicks change text in this page. They do not create a repository, submit a review, merge a PR or validate anyone’s GitHub permissions.</div></div></section>
+<section class="section" id="review"><div class="wrap"><p class="eyebrow">Part 7 · From symptom to diagnosis</p><h2>Ask which missing fact changes the decision.</h2><p class="section-intro">Use evidence and consequences to distinguish a correctness issue from a preference.</p>
+    <div class="gh-content"><h3>Review the claim.<br>Not the ceremony.</h3>
+        <p class="lead">Start with purpose, then inspect the complete changed surface. Ask:</p>
+        <article class="lab-shell" aria-labelledby="rv-title">
+          <div class="lab-heading"><div><p class="eyebrow">Reviewer Checklist</p><h3 id="rv-title">Seven questions for every proposal</h3></div><p>Make review evidence proportional to risk. Inspect files individually and submit a review summary; comments added to a pending review stay pending until submission, unlike a published single comment.</p></div>
+          <ul id="rv-queue" class="question-queue" aria-live="polite">
+            <li data-q="0"><strong>Purpose</strong>Does the description say what problem is solved and what is intentionally out of scope?</li>
+            <li data-q="1"><strong>Scope</strong>Does the diff implement that claim, or are unrelated changes bundled in?</li>
+            <li data-q="2"><strong>Failure paths</strong>Are error paths, input boundaries, authorization, configuration, and failure behavior considered where applicable?</li>
+            <li data-q="3"><strong>Evidence</strong>Are tests or manual observations linked, and do they prove the claim or only a narrower condition?</li>
+            <li data-q="4"><strong>Interfaces</strong>Could the change break an interface used by the frontend, API, build, or later deployment?</li>
+            <li data-q="5"><strong>Secrets &amp; artifacts</strong>Are secrets, private data, or generated artifacts being committed?</li>
+            <li data-q="6"><strong>Future reader</strong>Can a future engineer understand why this change was made from the discussion and final diff?</li>
+          </ul>
+          <div class="lab-controls"><button id="rv-next" type="button">Reveal next</button><button id="rv-reset" type="button">Reset</button></div>
+          <p id="rv-status" class="lab-status" role="status" aria-live="polite"><strong>0 of 7 revealed.</strong></p>
+        </article>
+        <p>GitHub recommends inspecting files individually, adding focused comments, and submitting a review summary. Comments added to a pending review stay pending until submission; a separately submitted single comment is already published. Do not confuse these routes (<a href="https://docs.github.com/en/pull-requests/how-tos/review-pull-requests/reviewing-proposed-changes-in-a-pull-request">review documentation</a>).</p>
+        <aside class="note"><p class="eyebrow">Your turn / choose the useful comment</p><p>The API requires a value, but a branch accepts an empty one. <strong>Which comment gives the author evidence, a consequence and an actionable next step?</strong></p></aside>
+        <div id="cq" class="quiz-grid" role="group" aria-label="Four candidate review comments">
+          <button class="quiz-option" type="button" data-choice="A"><span class="letter">A</span><p>“This looks wrong.”</p></button>
+          <button class="quiz-option" type="button" data-choice="B"><span class="letter">B</span><p>“This branch accepts an empty value but the API contract says the field is required. Can we add a rejection test?”</p></button>
+          <button class="quiz-option" type="button" data-choice="C"><span class="letter">C</span><p>“I would have written this differently.”</p></button>
+          <button class="quiz-option" type="button" data-choice="D"><span class="letter">D</span><p>“LGTM” — with no mention of what was inspected.</p></button>
+        </div>
+        <p id="cq-status" class="lab-status" role="status" aria-live="polite" style="margin-top:28px;"><strong>Pick an option above.</strong> Look for evidence and a consequence.</p>
+        <div class="lab-controls"><button id="cq-retry" type="button">Retry review-comment question</button></div>
+        <noscript><p class="static-quiz-answer"><strong>Answer B:</strong> it names the empty-value condition, the violated API contract and a rejection test. A and C lack an observable consequence or next check; D records no inspection scope.</p></noscript>
+        <p><strong>Separate blocking issues from preferences.</strong> Correctness and security concerns need clear evidence; say explicitly when a comment is advisory.</p></div><div class="gh-content" id="limits"><h3>A PR is one control in a larger delivery chain</h3>
+        <p class="lead">For an application PR, the following handoff uses the accepted application revision. Our synthetic document proposal demonstrates the decision process; its SHA is not the application source input.</p>
+        <figure class="teaching-visual" id="source-build-handoff"><figcaption>Accepted source is an input to a build, not a build result</figcaption>
+          <ol class="visual-flow"><li><strong>Source + review</strong><small>Author evidence · current diff</small></li><li><strong>Policy → accepted SHA</strong><small>Only configured checks exist</small></li><li><strong>Week 5 build input</strong><small>Actual application revision, not the synthetic README</small></li></ol>
+          <p class="visual-state">Review decision ≠ reproducible install ≠ successful build ≠ browser request</p>
+          <details class="visual-transcript"><summary>ASCII transcript: source-to-build handoff</summary><pre class="gh-transcript"><code>Source revision → PR diff/review → configured policy/checks → merge commit/SHA
+          ↑                                                            ↓
+   author evidence                                          Week 5 builds this exact revision</code></pre></details>
+        </figure>
+        <p>The PR can make source changes reviewable. It cannot by itself show that <code>npm ci</code> is reproducible, that the React production build succeeds, that FastAPI is reachable from a browser, or that a container image is safe. Those claims require their own tests and evidence. This boundary matters because a successful GitHub UI operation should never be mistaken for end-to-end application validation.</p>
+        <aside class="callout-warn"><p class="eyebrow">Counterexample / genuine review, unsupported claim</p><p>Every required reviewer approves “the API is reachable.” <strong>Nobody makes a request.</strong> The review record is real; runtime evidence is still missing.</p><p>Attach bounded evidence to the current diff, apply explicit policy and pass the <strong>actual accepted application revision</strong> to the build stage. This synthetic README SHA is not starter-app provenance. CI arrives in Week 11.</p></aside>
+        <p class="lead" style="margin-top:44px;">Open each claim a pull request does <em>not</em> prove by itself.</p>
+        <div id="limits-ladder" class="ladder-list" role="group" aria-label="Four claims a pull request does not prove">
+          <div><button class="ladder-rung" type="button" data-rung="0" aria-expanded="false"><span class="num">1</span><span class="claim">“The install is reproducible.”</span><span class="chevron">▸</span></button>
+            <div class="ladder-panel" data-panel="0"><strong>Why not:</strong> approval is a review decision, not a run of <span class="mono">npm ci</span>.<span class="avoid">Needs its own test and evidence.</span></div></div>
+          <div><button class="ladder-rung" type="button" data-rung="1" aria-expanded="false"><span class="num">2</span><span class="claim">“The React production build succeeds.”</span><span class="chevron">▸</span></button>
+            <div class="ladder-panel" data-panel="1"><strong>Why not:</strong> a check exists only if a workflow or integration created it.<span class="avoid">Ask which named check ran, and what it proved.</span></div></div>
+          <div><button class="ladder-rung" type="button" data-rung="2" aria-expanded="false"><span class="num">3</span><span class="claim">“FastAPI is reachable from a browser.”</span><span class="chevron">▸</span></button>
+            <div class="ladder-panel" data-panel="2"><strong>Why not:</strong> the browser-to-API path has its own requirements (Week 1).<span class="avoid">A diff review is not a request trace.</span></div></div>
+          <div><button class="ladder-rung" type="button" data-rung="3" aria-expanded="false"><span class="num">4</span><span class="claim">“A container image is safe.”</span><span class="chevron">▸</span></button>
+            <div class="ladder-panel" data-panel="3"><strong>Why not:</strong> no image has been built or scanned at this stage.<span class="avoid">Later weeks add that evidence.</span></div></div>
+        </div></div>
+    <div class="steps"><div class="step"><div><strong>Identify the claim</strong><p>Restate the purpose in a falsifiable form: what should become true, for whom, and under which conditions?</p></div></div><div class="step"><div><strong>Identify the current comparison</strong><p>Read base, head and full current diff. Check whether a revision or destination changed after earlier feedback.</p></div></div><div class="step"><div><strong>Trace the changed boundary</strong><p>Follow the affected consumer, error path or configuration assumption rather than reviewing only the visible happy path.</p></div></div><div class="step"><div><strong>Choose a discriminating check</strong><p>Name an observation that would distinguish the suspected defect from an acceptable behavior. An empty-value rejection test answers more than “looks wrong.”</p></div></div><div class="step"><div><strong>Record the decision and handoff</strong><p>Submit a clear review, distinguish blocking issues from advice, and record accepted application identity separately from later build/runtime outcomes.</p></div></div></div><div class="callout-good"><strong>Actionable review:</strong> state the observed condition, the violated contract, the consequence and a useful next check. That gives the author a problem to solve rather than an unexplained preference to obey.</div></div></section>
+<section class="section alt" id="record"><div class="wrap"><p class="eyebrow">Part 8 · The operating contract</p><h2>Leave the next engineer an explanation, not a badge.</h2><p class="section-intro">The decision record should survive changes in branch names, reviewers and deployment state.</p>
+    <div class="gh-content"><h3>Engineering decision record</h3>
+        <p class="lead">Apply the lesson to your next team change. Write the collaboration contract, its evidence requirements and the revision handoff in your own words.</p>
+        <p>Fields are ungraded and not saved anywhere. Filling them is planning, not evidence validation.</p>
+        <article class="lab-shell" aria-labelledby="worksheet-title">
+          <div class="lab-heading"><div><p class="eyebrow">Worksheet</p><h3 id="worksheet-title">Why is a PR the right boundary?</h3></div><p>Cover roles, mandatory evidence, specialist review, and how the accepted SHA is passed on.</p></div>
+          <div id="worksheet-grid" class="worksheet-grid">
+            <div class="worksheet-field"><label for="w1">Why is a PR the right boundary here?</label><input id="w1" type="text"></div>
+            <div class="worksheet-field"><label for="w2">Base branch and review roles</label><input id="w2" type="text" placeholder="main · author + one reviewer"></div>
+            <div class="worksheet-field"><label for="w3">Mandatory evidence before merge</label><input id="w3" type="text"></div>
+            <div class="worksheet-field"><label for="w4">Checks not available yet</label><input id="w4" type="text"></div>
+            <div class="worksheet-field"><label for="w5">Changes needing specialist review</label><input id="w5" type="text" placeholder="security, API, deployment, data, cost"></div>
+            <div class="worksheet-field"><label for="w6">How the accepted commit SHA is recorded</label><input id="w6" type="text"></div>
+          </div>
+          <div class="lab-controls"><button id="worksheet-clear" type="button">Clear fields</button></div>
+          <p id="worksheet-status" class="lab-status" role="status" aria-live="polite"><strong>0 of 6 fields filled.</strong></p>
+        </article>
+        <h3>What this exercise deliberately leaves out</h3>
+        <p class="prose" style="margin-top:28px;">This lesson uses one author branch, one target branch, one reviewer, and one required approval in a synthetic repo. It omits code-owner rules, signed commits, merge queues, environment deployment gates, compliance workflow, fork-based contribution and complex enterprise permissions. The central conclusions still hold: review must target an exact diff; review decisions and policy are different; and a PR alone is not runtime evidence. Later CI/CD lessons add automated checks and artifacts.</p></div><div class="gh-content" id="takeaways"><h3>Review an exact diff; enforce with policy; verify separately.</h3>
+        <ul class="takeaway-list">
+          <li><strong>A PR is a proposal.</strong> It gathers intent, scope, evidence, review and outcome in one place.</li>
+          <li><strong>Check the direction.</strong> Base receives the change; head carries it.</li>
+          <li><strong>Review the whole diff.</strong> Not only the last commit — and again after new commits.</li>
+          <li><strong>Decision ≠ enforcement.</strong> “Request changes” blocks nothing unless rules say so.</li>
+          <li><strong>A PR is not runtime evidence.</strong> Builds, tests and reachability need their own proof.</li>
+          <li><strong>Record the SHA.</strong> Week 5 needs the actual application revision, not this synthetic document's identity.</li>
+        </ul>
+        <p class="prose" style="margin-top:44px;"><strong>Bridge to GH-L02:</strong> a team that agrees to review can still push straight to <span class="mono">main</span>. Next we turn the convention into a rule the platform enforces — and test it.</p></div><div class="contract"><details><summary>What is the requirement and what is out of scope?</summary><p>A small explicit claim keeps review focused and makes accidental scope growth visible.</p><div class="evidence-pill">Evidence: intent matched to the complete diff.</div></details><details><summary>Which repository, base and head were inspected?</summary><p>Branch names can move and the destination can change. Identify the comparison that supports the review.</p><div class="evidence-pill">Evidence: exact revisions and intended destination.</div></details><details><summary>Which observations support the claim?</summary><p>List what ran and what remains untested. Static, build and runtime evidence establish different properties.</p><div class="evidence-pill">Evidence: commands or observations with bounded results.</div></details><details><summary>Who submitted which decision?</summary><p>Separate pending feedback, published comments and submitted reviews; verify eligibility under the applicable rule.</p><div class="evidence-pill">Evidence: current review decision and qualifying role.</div></details><details><summary>What changed after the review?</summary><p>A changed head, comparison or context can require reinspection even when an old badge remains visible.</p><div class="evidence-pill">Evidence: updated diff and current requirements.</div></details><details><summary>What exact source enters the next stage?</summary><p>Record the accepted application revision and the next owner. The synthetic document exercise is not application provenance.</p><div class="evidence-pill">Evidence: resulting revision and explicit build handoff.</div></details></div></div></section>
+<section class="section" id="at-scale"><div class="wrap"><p class="eyebrow">Part 9 · At production scale</p><h2>More teams multiply stale assumptions.</h2><p class="section-intro">The coordination problem grows when review, integration and delivery happen on different schedules.</p><div class="grid two">
+<article class="card"><div class="kicker">Failure mode · Review evidence goes stale</div><h3>The proposal changes while the decision waits.</h3>
+<p class="small">The production scenarios below are illustrative failure analyses and engineering recommendations, not captured incidents, timings or guarantees. Sources for the mechanisms are mapped below.</p>
+<p><strong>Mechanism:</strong> authors, reviewers and automation observe the proposal at different times. Dev inspects H, Mira pushes H′, and another team advances the destination. The PR number remains stable while the comparison and assumptions can change. That stable discussion identity is useful for coordination but dangerous if treated as a permanent content identity. The review record describes a decision made in a context; it cannot automatically prove the reviewer inspected every later context.</p>
+<p><strong>What operators see:</strong> an approval badge exists, but the latest diff introduces a configuration change the reviewer never discussed. Or a screenshot of successful checks belongs to an earlier revision. Compare the reviewed revision, current head, actual comparison and check identities. Do not rely on notification order or the time somebody last opened a tab. An unchanged head is also insufficient if the target or surrounding contract changed.</p>
+<p><strong>Production control:</strong> keep revisions small and make post-review changes explicit. Use the repository’s supported stale-review or latest-push approval controls where appropriate, and verify their actual behavior. Reinspect changed assumptions rather than mechanically requesting another click. A reviewer’s new approval should express a fresh decision about identified content, not merely satisfy a counter. Record current evidence close to the integration decision so future readers can reconstruct what was accepted and why.</p>
+</article>
+<article class="card"><div class="kicker">Failure mode · Individually valid changes interact badly</div><h3>Reviewing a delta is not testing its composition.</h3>
+<p><strong>Mechanism:</strong> feature A changes an API response shape and updates the consumer it knows about. Feature B adds another consumer against the old shape. Each branch can pass its own tests. The changes may touch different files and merge without conflict, yet their combination fails. A three-dot PR diff emphasizes what the topic introduces; it does not execute the combined system. More teams mean more concurrently changing assumptions, not a different Git definition of correctness.</p>
+<p><strong>What operators see:</strong> both PRs are reviewed, each has green evidence, and the integrated revision breaks a request path. The discriminating question is which exact source combination each check exercised. Inspect the provider/consumer contract and reproduce the affected path on the candidate. A clean textual merge is evidence that Git combined content under its rules, not that those contents satisfy the same behavioral contract.</p>
+<p><strong>Production control:</strong> make interfaces explicit, review affected consumers and test the combined candidate before accepting high-risk changes. Under contention, a merge queue can organize candidates against current predecessors, but its checks must actually cover the integration behavior you care about. Treat queue configuration as delivery infrastructure, not an unexplained green gate. If testing only verifies individual syntax, serializing those tests still does not establish semantic compatibility.</p>
+</article>
+<article class="card"><div class="kicker">Failure mode · Review capacity becomes the bottleneck</div><h3>More approvals can mean less useful attention.</h3>
+<p><strong>Mechanism:</strong> review consumes limited expertise and time. Large proposals mix independent concerns, forcing a reviewer to hold many assumptions in memory. Long queues allow code and requirements to change while a proposal waits, creating rework and further queue growth. Requiring every specialist on every change can make one unavailable team block unrelated work. This is a coordination and capacity problem, not something solved by increasing the approval count without considering what each reviewer contributes.</p>
+<p><strong>What operators see:</strong> old proposals repeatedly need updates, comments focus on superficial details, and people approve just to unblock a release. Measure waiting time, repeated review cycles and which areas actually require specialist judgment. A file count or line count is not a universal risk score: a one-line authorization change can matter more than a generated-file update. Look for whether reviews challenge consequential assumptions.</p>
+<p><strong>Production control:</strong> prefer small coherent changes, explicit intent and risk-based routing. Use ownership to bring relevant expertise, with accountable alternatives for absence rather than indiscriminate bypass. Separate design questions from incidental formatting debates. Track whether the review process finds and resolves real issues, not merely how many green decisions it produces. The objective is timely, informed acceptance with clear responsibility, not maximum ceremony or minimum review latency at any cost.</p>
+</article>
+<article class="card"><div class="kicker">Failure mode · The accepted revision is lost at handoff</div><h3>A branch name is not an immutable build input.</h3>
+<p><strong>Mechanism:</strong> review and merge create an accepted source result, but a later build may resolve a mutable branch name again. By then the name can point elsewhere. Squash and rebase integration can also create identities different from the feature head. If the pipeline records only “build main,” a successful artifact does not explain which accepted inputs produced it. The PR is a coordination record; provenance requires an explicit connection between accepted source and produced artifact.</p>
+<p><strong>What operators see:</strong> a defect appears in an artifact that supposedly came from an approved PR, but the build used a newer branch tip. Or a teammate tries to reproduce an issue using the pre-squash feature SHA and obtains a different source tree. Compare the accepted result, checked-out build revision and artifact identity before blaming the review. Distinguish application source from this course’s synthetic documentation repository.</p>
+<p><strong>Production control:</strong> record the exact accepted application revision, build it as an identified input and carry that relationship into artifact metadata and deployment records. If a build intentionally uses a later revision, make that a new traceable decision rather than silently inheriting old approval. A commit identity is necessary provenance evidence, but dependencies, configuration and build environment can still affect the output; later lessons add those boundaries.</p>
+</article>
+<article class="card"><div class="kicker">Failure mode · Source approval ignores mixed runtime versions</div><h3>One merged tree can reach a fleet in stages.</h3>
+<p><strong>Mechanism:</strong> source integration is a discrete change to a repository reference. Deployment across replicas, clients and regions is not instantaneous. Old clients can call new services, cached assets can outlive a release, and queued messages can be consumed after producers change. A review that considers only the final all-new state misses the transition. A source change can be locally correct yet incompatible with a plausible mixed-version period.</p>
+<p><strong>What operators see:</strong> a new version passes in a clean environment but fails for a subset of users or regions during rollout. Inspect which producer and consumer versions interact, which cached or queued data crosses the boundary, and whether the contract tolerates both forms. “It worked on the new stack” does not distinguish an application defect from a transition-compatibility defect.</p>
+<p><strong>Production control:</strong> ask about rollout order, backward compatibility, data evolution and recovery while reviewing changes that affect shared interfaces. Add bounded compatibility evidence and explicit assumptions to the proposal. Use staged deployment verification later; do not pretend the PR alone observes a running fleet. This extends the lesson’s mental model without adding deployment or CI requirements to the Week 4 synthetic lab, which still demonstrates only the review decision process.</p>
+</article>
+</div>
+<div class="table-wrap"><table><thead><tr><th>Concern</th><th>One author</th><th>One service team</th><th>Many teams or regions</th></tr></thead><tbody>
+<tr><td data-label="Concern"><span>Identity</span></td><td data-label="One author"><span>Know the current head and intended base.</span></td><td data-label="One service team"><span>Tie review and checks to the candidate.</span></td><td data-label="Many teams or regions"><span>Carry accepted source and artifact identity across asynchronous handoffs.</span></td></tr>
+<tr><td data-label="Concern"><span>Review</span></td><td data-label="One author"><span>Explain intent and inspect the whole diff.</span></td><td data-label="One service team"><span>Route relevant expertise and refresh changed assumptions.</span></td><td data-label="Many teams or regions"><span>Manage review capacity and cross-team contracts without creating universal approval bottlenecks.</span></td></tr>
+<tr><td data-label="Concern"><span>Compatibility</span></td><td data-label="One author"><span>Check the changed behavior.</span></td><td data-label="One service team"><span>Test the integrated provider/consumer path.</span></td><td data-label="Many teams or regions"><span>Account for mixed versions, cached clients and staged rollout.</span></td></tr>
+</tbody></table></div>
+<div class="callout-warn"><strong>Do not turn this analogy into a guarantee:</strong> a PR is not a distributed transaction spanning review, build and deployment. Each boundary needs its own identified state, decision and evidence. The hosted discussion helps people coordinate those facts; it does not make all of them atomic.</div>
+<p><strong>Expanded-claim sources (checked 2026-11-11):</strong> <a href="https://git-scm.com/docs/git-diff">Git diff</a> distinguishes endpoint and merge-base comparisons; <a href="https://git-scm.com/docs/gitrevisions">Git revision ranges</a> defines reachability selection. <a href="https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue">GitHub merge queues</a> explains target-plus-queued candidate checks. <a href="https://google.github.io/eng-practices/review/developer/small-cls.html">Google's small-change review guidance</a> supports the attention/batch-size trade-off, not a numeric capacity law. <a href="https://slsa.dev/spec/v1.1/provenance">SLSA provenance</a> distinguishes resolved source/dependency inputs, build parameters and resulting artifacts. <a href="https://kubernetes.io/docs/concepts/workloads/controllers/deployment/">Kubernetes Deployment mechanics</a> provides a concrete example of gradual replica replacement; the cached-client/queued-message examples are compatibility reasoning, not a claim that every deployment behaves identically.</p>
+</div></section>
+<section class="section alt" id="practice"><div class="wrap"><p class="eyebrow">Part 10 · Practice the reasoning</p><h2>Change the context. Rebuild the conclusion.</h2><p class="section-intro">Answer from comparison, evidence identity and policy—not from the color of a badge.</p>
+    <div class="quiz" data-quiz="1"><h3>The head SHA is unchanged, but the PR is retargeted to release. Is the old review sufficient?</h3><div class="options"><button class="option" data-correct="false">Yes, a SHA contains all review context.</button><button class="option" data-correct="true">Reinspect the comparison and applicable rules; head identity alone does not establish the new context.</button><button class="option" data-correct="false">No, the source commit becomes invalid when the destination changes.</button></div><div class="answer">The commit remains the same object. The destination, merge-base comparison and policy may differ. Separate object identity from the scope of an earlier decision.</div></div>
+    <div class="quiz" data-quiz="2"><h3>Two feature branches passed their own checks. Why test the combined candidate?</h3><div class="options"><button class="option" data-correct="false">Passing branches always compose safely.</button><button class="option" data-correct="false">Only merge commits require tests.</button><button class="option" data-correct="true">Changes can interact across different files or contracts even with no text conflict.</button></div><div class="answer">Text integration and behavior compatibility are different boundaries. Record evidence for the candidate that actually combines the changes.</div></div>
+    <div class="quiz" data-quiz="3"><h3>A squash merge creates S from feature head H. Which source identity should the next build use?</h3><div class="options"><button class="option" data-correct="true">The accepted application revision S, with its provenance recorded.</button><button class="option" data-correct="false">Whatever the feature branch points to when the build starts.</button><button class="option" data-correct="false">The synthetic README exercise SHA from the course.</button></div><div class="answer">The build handoff must identify accepted application content. A moving branch and a synthetic exercise are not substitutes for that identity.</div></div>
+    <div class="gh-content" id="exit"><h3>Exit checks</h3>
+        <aside class="note"><p class="eyebrow">Your turn / same head, new context</p><p>The head stays at <code>d4e5f6a</code>, but the PR now targets <code>release</code> instead of <code>main</code>, and Dev loses qualifying write access.</p><ul><li><strong>What remains true?</strong></li><li><strong>Which comparison and permission checks must be repeated?</strong></li><li><strong>Why is “same head” insufficient?</strong></li></ul><p>Predict before opening the reasoning.</p></aside>
+        <details><summary>Compare the transfer reasoning</summary><p>The head still names the same commit, and the historical discussion remains evidence of what was said. The destination and comparison context changed; read the actual full diff against <code>release</code>, inspect applicable rules and review eligibility, and obtain any required current review. Do not infer platform dismissal behavior from head identity alone. Even if integration is allowed, no build or runtime result follows.</p></details>
+        <p class="lead">A reviewer submits “Request changes” on a pull request into <span class="mono">main</span>. Can the PR still be merged?</p>
+        <div id="quiz" class="quiz-grid" role="group" aria-label="Four candidate answers">
+          <button class="quiz-option" type="button" data-choice="A"><span class="letter">A</span><p>No — “Request changes” always blocks merging.</p></button>
+          <button class="quiz-option" type="button" data-choice="B"><span class="letter">B</span><p>It depends on the configured repository rules and permissions; by default the decision alone does not enforce a block.</p></button>
+          <button class="quiz-option" type="button" data-choice="C"><span class="letter">C</span><p>Yes — and the review is deleted once the PR merges.</p></button>
+          <button class="quiz-option" type="button" data-choice="D"><span class="letter">D</span><p>No — only the PR author can decide whether to merge.</p></button>
+        </div>
+        <p id="quiz-status" class="lab-status" role="status" aria-live="polite" style="margin-top:28px;"><strong>Pick an option above.</strong> Which exact rule would make the decision enforceable?</p>
+        <div class="lab-controls"><button id="quiz-retry" type="button">Retry policy question</button></div>
+        <noscript><p class="static-quiz-answer"><strong>Answer B:</strong> blocking depends on applicable requirements and permissions. A review does not install a rule, merging does not inherently delete the review, and the author is not the only possible merge actor.</p></noscript>
+
+        <div id="exit-board" class="evidence-grid" role="group" aria-label="Five questions; click each to reveal a strong answer">
+          <button class="evidence-card" type="button" aria-pressed="false"><span class="tag">Question 1</span><strong>Name the base and head of a proposal that merges a feature into <span class="mono">main</span>.</strong><span class="reveal-note">Base: <span class="mono">main</span>, the branch receiving the change. Head/compare: the feature branch carrying it.</span></button>
+          <button class="evidence-card" type="button" aria-pressed="false"><span class="tag">Question 2</span><strong>Explain one reason the full diff must be reviewed after new commits arrive.</strong><span class="reveal-note">The reviewer may be looking at a different change from the one they approved. A stale-review rule, if configured, can dismiss the old approval.</span></button>
+          <button class="evidence-card" type="button" aria-pressed="false"><span class="tag">Question 3</span><strong>Explain why a submitted “Request changes” decision does not necessarily stop a merge.</strong><span class="reveal-note">Enforcement depends on repository rules and permissions; a decision is a signal, not a policy.</span></button>
+          <button class="evidence-card" type="button" aria-pressed="false"><span class="tag">Question 4</span><strong>List two claims a PR does not prove about the running React/FastAPI application.</strong><span class="reveal-note">For example: the install is reproducible; the production build succeeds; the API is reachable from a browser; an image is safe.</span></button>
+          <button class="evidence-card" type="button" aria-pressed="false"><span class="tag">Question 5</span><strong>State which SHA Week 5 should use and why.</strong><span class="reveal-note">The actual supplied/reviewed application revision, so the next stage builds one exact, traceable input. The synthetic lab README SHA is not application provenance.</span></button>
+        </div>
+        <p id="exit-status" class="lab-status evidence-status" role="status" aria-live="polite"><strong>0 of 5 revealed.</strong> Answer in your head first, then click to check.</p></div>
+    <div class="exit card"><p class="eyebrow">Exit check</p><h3>Explain the gap between a reviewed change and a verified outcome.</h3><p>Dev approved H. Mira pushes H′, the base advances, and an older screenshot still shows a green build. Write the observations needed before integration, then state what remains unproved after merge.</p><label for="exit-input">Your review and handoff plan</label><textarea id="exit-input" rows="6" placeholder="Current comparison → evidence scope → qualifying decision → accepted source"></textarea><p class="small">Nothing is submitted or saved. Reloading clears this worksheet.</p><button class="btn" id="show-example" aria-pressed="false">Show a strong example</button><div class="answer" id="exit-example"><p>Refresh the head and destination, inspect the full current diff and identify the actual candidate. Determine what the old review and build tested; obtain current qualifying review and the checks required by policy. Record the accepted application revision after integration. Installation, artifact construction and browser/runtime outcomes still require their own evidence.</p></div></div></div></section>
+<section class="section" id="glossary"><div class="wrap"><p class="eyebrow">Reference · Plain-English glossary</p><h2>Name the boundary before trusting the result.</h2><p class="section-intro">Search the terms and connect each definition to the continuing Mira and Dev example.</p><div class="glossary-tools"><input type="search" id="glossary-search" placeholder="Search terms" aria-label="Search glossary"><span class="small" id="glossary-count">25 terms</span></div><div class="glossary" id="glossary-list"><details data-term="pull request"><summary>Pull request</summary><p>A hosted proposal and discussion about integrating changes into a target branch. It is not a new Git object type or an automatic test run.</p></details>
+<details data-term="head branch"><summary>Head branch</summary><p>The branch carrying the proposed changes. Record its current commit identity because the branch name can move.</p></details>
+<details data-term="base branch"><summary>Base branch</summary><p>The destination of the proposal. Changing it changes the review context and potentially the applicable rules.</p></details>
+<details data-term="merge base"><summary>Merge base</summary><p>A best common ancestor used to compare histories. In the simple lesson graph there is one clear common ancestor.</p></details>
+<details data-term="three-dot comparison"><summary>Three-dot comparison</summary><p>A diff from a merge base to the head, focusing on changes introduced by the topic branch rather than all differences between current tips.</p></details>
+<details data-term="two-dot diff"><summary>Two-dot diff</summary><p>For git diff, a comparison between two endpoint trees. Do not confuse this with the commit-set semantics of git log A..B.</p></details>
+<details data-term="intent"><summary>Intent</summary><p>The requirement or problem the author claims to address, including what is deliberately out of scope.</p></details>
+<details data-term="scope"><summary>Scope</summary><p>The repositories, branches, revisions and changed surfaces that define the proposal being reviewed.</p></details>
+<details data-term="full current diff"><summary>Full current diff</summary><p>The complete proposed file delta in the current comparison context, not merely the last commit or an old browser tab.</p></details>
+<details data-term="pending review"><summary>Pending review</summary><p>Review comments not yet submitted as a published review. Drafting feedback does not necessarily make it visible to the author.</p></details>
+<details data-term="comment"><summary>Comment</summary><p>Feedback without a submitted approval or a request-changes decision. Its existence does not install a merge rule.</p></details>
+<details data-term="approval"><summary>Approval</summary><p>A positive submitted review decision. Whether it satisfies a requirement depends on eligibility, current state and policy.</p></details>
+<details data-term="request changes"><summary>Request changes</summary><p>A submitted review decision asking for updates. Blocking effect depends on the applicable repository requirements and permissions.</p></details>
+<details data-term="eligible reviewer"><summary>Eligible reviewer</summary><p>A reviewer whose permissions or designated role satisfy a particular required-review condition. Not every visible approval qualifies.</p></details>
+<details data-term="stale approval"><summary>Stale approval</summary><p>An earlier approval whose relevance or validity has changed after proposal updates. Automatic dismissal depends on configured behavior.</p></details>
+<details data-term="review evidence"><summary>Review evidence</summary><p>The recorded observations, reasoning and decision for the inspected change. Useful evidence states both its scope and its limits.</p></details>
+<details data-term="accepted revision"><summary>Accepted revision</summary><p>The exact resulting source revision after integration, potentially different from the feature head because of the merge method.</p></details>
+<details data-term="squash merge"><summary>Squash merge</summary><p>Integration that combines the proposed changes into a new commit on the target, rather than preserving every original feature commit as target ancestry.</p></details>
+<details data-term="merge commit"><summary>Merge commit</summary><p>A commit with multiple parents recording joined histories. Inclusion of parents does not prove correct combined behavior.</p></details>
+<details data-term="provenance"><summary>Provenance</summary><p>The trace connecting a result to its inputs and processing steps, such as a built artifact to the accepted source revision.</p></details>
+<details data-term="candidate"><summary>Candidate</summary><p>The particular combined source state proposed for testing and acceptance. A branch name alone does not identify it permanently.</p></details>
+<details data-term="integration check"><summary>Integration check</summary><p>A check of combined behavior across changed boundaries. Passing individual branch checks does not automatically validate their combination.</p></details>
+<details data-term="code owner"><summary>Code owner</summary><p>A designated reviewer for a path or area when configured. Ownership can route expertise; enforcement requires the corresponding policy.</p></details>
+<details data-term="handoff"><summary>Handoff</summary><p>A transfer of responsibility and exact inputs between stages. Source acceptance does not supply missing build or runtime evidence.</p></details>
+<details data-term="review capacity"><summary>Review capacity</summary><p>The available attention and expertise for inspecting proposals. Larger queues increase waiting and can make evidence stale before acceptance.</p></details></div></div></section>
+<section class="section alt" id="sources"><div class="wrap"><p class="eyebrow">Further reading · Primary sources</p><h2>Read the rule at its source.</h2><p class="section-intro">Use current official documentation for product behavior. The original source-access dates below remain historical; local models do not verify hosted settings.</p><ul class="source-list"><li><a href="https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/about-pull-requests" target="_blank" rel="noopener noreferrer">GitHub: pull requests and their purpose</a></li>
+<li><a href="https://docs.github.com/en/pull-requests/how-tos/review-pull-requests/reviewing-proposed-changes-in-a-pull-request" target="_blank" rel="noopener noreferrer">GitHub: review inspection and submission</a></li>
+<li><a href="https://docs.github.com/en/pull-requests/reference/branches" target="_blank" rel="noopener noreferrer">GitHub: branch comparisons and three-dot diffs</a></li>
+<li><a href="https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches" target="_blank" rel="noopener noreferrer">GitHub: required reviews and stale-approval controls</a></li>
+<li><a href="https://git-scm.com/docs/git-diff" target="_blank" rel="noopener noreferrer">Git: endpoint and merge-base diff semantics</a></li>
+<li><a href="https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/incorporating-changes-from-a-pull-request/about-pull-request-merges" target="_blank" rel="noopener noreferrer">GitHub: merge methods and resulting histories</a></li></ul><div class="gh-content"><h3>Sources and further reading</h3>
+        <div class="sources">
+          <ul>
+            <li>GitHub Docs, <a href="https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/about-pull-requests">About pull requests</a>, sections covering PR purpose and overview, accessed 2026-10-19.</li>
+            <li>GitHub Docs, <a href="https://docs.github.com/en/pull-requests/how-tos/review-pull-requests/reviewing-proposed-changes-in-a-pull-request">Reviewing proposed changes in a pull request</a>, “Submitting your review,” accessed 2026-10-19.</li>
+            <li>GitHub Docs, <a href="https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches">About protected branches</a>, reviews and branch-policy behavior, accessed 2026-10-19.</li>
+          </ul>
+          <p class="prose">The 2026-10-19 access labels are inherited citation metadata, not retained access or execution evidence. Expanded source checks are dated separately above. GitHub behavior may change; all worked SHA traces remain illustrative.</p>
+        </div>
+        <div class="table-wrap">
+          <h3>Common mistaken assumptions</h3>
+          <table>
+            <thead><tr><th>Assumption</th><th>Why it fails</th><th>Better question</th></tr></thead>
+            <tbody>
+              <tr><td data-label="Assumption"><span>“A PR is approved, therefore tests passed.”</span></td><td data-label="Why it fails"><span>A check is only present if a workflow/integration created it; approval is a review decision.</span></td><td data-label="Better question"><span>Which named checks ran, and what did they prove?</span></td></tr>
+              <tr><td data-label="Assumption"><span>“Request changes blocks merge.”</span></td><td data-label="Why it fails"><span>Enforcement depends on repository rules and permissions.</span></td><td data-label="Better question"><span>Which exact rule makes this decision enforceable?</span></td></tr>
+              <tr><td data-label="Assumption"><span>“The last commit is all I need to review.”</span></td><td data-label="Why it fails"><span>The proposal may contain multiple commits or a wider diff.</span></td><td data-label="Better question"><span>Have I inspected the full current diff against the correct base?</span></td></tr>
+              <tr><td data-label="Assumption"><span>“An approval lasts forever.”</span></td><td data-label="Why it fails"><span>Configured stale-review rules can dismiss approvals when the change changes.</span></td><td data-label="Better question"><span>Does the policy re-evaluate the exact reviewed revision?</span></td></tr>
+              <tr><td data-label="Assumption"><span>“Any reviewer can satisfy a required approval.”</span></td><td data-label="Why it fails"><span>A branch rule may require approval from a user with appropriate repository write permissions or a designated code owner.</span></td><td data-label="Better question"><span>Does this review count against the configured rule?</span></td></tr>
+            </tbody>
+          </table>
+        </div></div><div class="note"><strong>Next:</strong> GH-L02 turns review expectations into an enforceable boundary, then tests both denial and the intended permitted route. Review quality and enforcement are complementary, not interchangeable.</div></div></section>
+</main>
+<footer class="footer"><div class="wrap footer-inner"><span><strong>VOIDINFINITY × GITHUB COLLABORATION</strong> · GH-L01 · Pull Requests Make Changes Reviewable</span><span>Intent → evidence → decision → verification</span></div><nav class="lesson-pager" aria-label="Lesson navigation">
+      <a href="../week-03-gitgraph/GRA-L02-merge-rebase-conflicts-and-recovery.html"><span class="pager-dir">Previous</span><span class="pager-title">GRA-L02 · Conflicts, Rejected Pushes, and Safe Recovery</span></a>
+      <a class="pager-next" href="GH-L02-branch-protection-and-integration-governance.html"><span class="pager-dir">Next &rarr;</span><span class="pager-title">GH-L02 · Branch Protection and Integration Governance</span></a>
+    </nav></footer>
+<script>
+const flowContent=[
+{label:"Boundary 1",title:"Name head and destination",body:"The head branch carries proposed changes; the base branch receives them. Record the repository and current commit identities. A branch label can move, so a remembered label does not identify the content that someone inspected.",example:"feature/add-status-description at c3d4e5f proposes integration into main at a1b2c3d."},
+{label:"Boundary 2",title:"Read the proposed delta",body:"GitHub pull requests use a three-dot comparison from a merge base to the head. This focuses on the topic branch’s changes. It is not a simulation of every consequence of merging with the latest destination.",example:"A feature can have an unchanged diff while main gains a new consumer that makes the combined behavior unsafe."},
+{label:"Boundary 3",title:"Connect intent to evidence",body:"The reviewer compares the complete changed surface with the author’s claim. Evidence must name what ran and what it establishes. A submitted review publishes a decision; a pending comment is not the same event.",example:"A diff check supports a statement about whitespace, not a claim that the browser reaches the API."},
+{label:"Boundary 4",title:"Refresh changed assumptions",body:"New commits, a new destination or changed reviewer eligibility can invalidate earlier conclusions. Determine what changed and apply current repository requirements rather than assuming old approval is sufficient.",example:"The head stays fixed but the destination becomes release. Inspect that comparison and the matching policy again."},
+{label:"Boundary 5",title:"Record the resulting source",body:"The configured merge method determines the accepted history and resulting identity. Record the actual result separately from the reviewed head, then pass the correct application source to the next stage.",example:"Squash can produce a new commit. Building the moving feature branch later is not the same as building the accepted result."}
+];
+document.querySelectorAll('[data-flow]').forEach(btn=>btn.addEventListener('click',()=>{const d=flowContent[Number(btn.dataset.flow)];document.querySelectorAll('[data-flow]').forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));document.querySelector('#flow-detail').innerHTML=`<span class="label">${d.label}</span><h3>${d.title}</h3><p>${d.body}</p><div class="example"><strong>Example:</strong> ${d.example.replace(/^Possible failure: /,'')}</div>`;}));
+const stageContent={"proposed":{"label":"Level 01 · Proposed","title":"The change is visible","short":"Existence is not review.","body":"A PR exposes a proposed delta and its explanation. No one has necessarily inspected the claim, and the repository may have no automated checks at all.","example":"Two commits and an open PR establish a proposal, not an accepted application version."},"reviewed":{"label":"Level 02 · Reviewed","title":"Someone submitted a decision","short":"Review is not enforcement.","body":"A submitted decision records feedback about particular content; it is not proof of inspection quality. Eligibility, stale-review handling and blocking behavior depend on repository policy.","example":"A line comment saying “looks clear” is not a submitted Approve review."},"eligible":{"label":"Level 03 · Eligible","title":"Current conditions permit integration","short":"Permission is not correctness.","body":"The hosting platform evaluates applicable requirements and permissions. A permitted merge says the configured predicates are satisfied or bypassed, not that every useful predicate was configured.","example":"One qualifying approval may satisfy a minimal lab rule while runtime behavior remains untested."},"accepted":{"label":"Level 04 · Accepted","title":"The target contains the result","short":"Source is not deployment.","body":"Record the actual accepted revision and integration route. An indirect merged badge alone does not establish that this PR satisfied its requirements. Trace source to builds without inferring application or rollout evidence.","example":"Record the actual application revision. The synthetic README proposal is not the application source input."}};
+document.querySelectorAll('[data-stage]').forEach(btn=>btn.addEventListener('click',()=>{const d=stageContent[btn.dataset.stage];document.querySelectorAll('[data-stage]').forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));document.querySelector('#stage-detail').innerHTML=`<span class="label">${d.label}</span><h3>${d.title}</h3><p>${d.body}</p><div class="example"><strong>Example:</strong> ${d.example}</div>`;}));
+document.querySelectorAll('#evidence-board .evidence').forEach(btn=>btn.addEventListener('click',()=>{btn.setAttribute('aria-pressed',String(btn.getAttribute('aria-pressed')!=='true'));const n=document.querySelectorAll('#evidence-board .evidence[aria-pressed="true"]').length;document.querySelector('#evidence-status').innerHTML=`<strong>${n} of ${document.querySelectorAll('#evidence-board .evidence').length} opened.</strong> Name the actor, revision and boundary. A planning checkbox, review decision or accepted update does not establish runtime correctness.`;}));
+document.querySelectorAll('.quiz').forEach((q,index)=>{
+  const options=[...q.querySelectorAll('.option')], answer=q.querySelector('.answer'), explanation=answer.innerHTML;
+  const feedback=[
+    'Not yet. A commit identity fixes content and parents, not a destination or reviewer eligibility. Explain which context changed, then retry.',
+    'Not yet. Passing checks establish only what each check exercised. Explain why different files can still share a behavioral contract, then retry.',
+    'Not yet. A moving branch can resolve to unaccepted content; a synthetic document belongs to another repository. Identify the accepted application input, then retry.'
+  ];
+  answer.setAttribute('aria-live', 'polite');
+  const reset=document.createElement('button');reset.type='button';reset.className='btn quiz-reset';reset.textContent='Retry question';q.append(reset);
+  options.forEach(btn=>btn.addEventListener('click',()=>{
+    if(q.dataset.answered)return;q.dataset.answered='true';
+    const correct=btn.dataset.correct==='true';
+    options.forEach(o=>{o.disabled=true;o.classList.remove('correct','incorrect')});
+    btn.classList.add(correct?'correct':'incorrect');
+    answer.innerHTML=correct?explanation:feedback[index];answer.classList.add('show');reset.focus();
+  }));
+  reset.addEventListener('click',()=>{delete q.dataset.answered;options.forEach(o=>{o.disabled=false;o.classList.remove('correct','incorrect')});answer.innerHTML=explanation;answer.classList.remove('show');options[0].focus()});
+});
+document.querySelector('#show-example').addEventListener('click',e=>{const a=document.querySelector('#exit-example');a.classList.toggle('show');const shown=a.classList.contains('show');e.currentTarget.setAttribute('aria-pressed',String(shown));e.currentTarget.textContent=shown?'Hide example':'Show a strong example'});
+const search=document.querySelector('#glossary-search');search.addEventListener('input',()=>{const q=search.value.trim().toLowerCase();let count=0;document.querySelectorAll('#glossary-list details').forEach(d=>{const match=!q||(`${d.dataset.term} ${d.querySelector('summary').textContent} ${d.querySelector('p').textContent}`).toLowerCase().includes(q);d.hidden=!match;if(match)count++});document.querySelector('#glossary-count').textContent=`${count} term${count===1?'':'s'}`});
+const progress=document.querySelector('#progress');function updateProgress(){const h=document.documentElement.scrollHeight-innerHeight;progress.style.width=(h>0?Math.max(0,Math.min(1,scrollY/h)):1)*100+'%'}window.addEventListener('scroll',updateProgress,{passive:true});window.addEventListener('resize',updateProgress);updateProgress();
+</script>
+<script>
+    /* ---------- Reveal-in-order lab ---------- */
+    function setupReveal(prefix, total, doneMsg) {
+      let revealed = 0;
+      const render = () => {
+        document.querySelectorAll(`#${prefix}-queue li`).forEach((li) => li.classList.toggle('is-shown', Number(li.dataset.q) < revealed));
+        document.querySelector(`#${prefix}-next`).disabled = revealed >= total;
+        document.querySelector(`#${prefix}-status`).innerHTML = revealed >= total ? doneMsg : `<strong>${revealed} of ${total} revealed.</strong>`;
+      };
+      document.querySelector(`#${prefix}-next`).addEventListener('click', () => { revealed = Math.min(total, revealed + 1); render(); });
+      document.querySelector(`#${prefix}-reset`).addEventListener('click', () => { revealed = 0; render(); });
+      render();
+    }
+    setupReveal('rv', 7, '<strong>All 7 revealed.</strong> Start with purpose, then test the diff against the claim — and make the evidence proportional to risk.');
+
+    /* ---------- Boards, flip cards, ladders, quizzes ---------- */
+    function setupBoard(boardId, statusId, total, doneMsg, progressMsg) {
+      document.querySelectorAll(`#${boardId} .evidence-card`).forEach((card) => {
+        card.addEventListener('click', () => {
+          card.setAttribute('aria-pressed', String(card.getAttribute('aria-pressed') !== 'true'));
+          const open = document.querySelectorAll(`#${boardId} .evidence-card[aria-pressed="true"]`).length;
+          document.querySelector(`#${statusId}`).innerHTML = open === total ? doneMsg : `<strong>${open} of ${total} revealed.</strong>${progressMsg}`;
+        });
+      });
+    }
+    setupBoard('dir-board', 'dir-status', 6, '<strong>All six revealed.</strong> Check the base, read the whole diff, and treat the review decision as a signal.', ' The first-principles problem is not “how do I click New pull request?”');
+    setupBoard('exit-board', 'exit-status', 5, '<strong>All five revealed.</strong> Each answer separates what a pull request records from what policy enforces.', ' Answer in your head first, then click to check.');
+
+    function setupFlip(gridId, statusId, total, doneMsg, progressMsg) {
+      document.querySelectorAll(`#${gridId} .contract-card`).forEach((card) => {
+        card.addEventListener('click', () => {
+          card.setAttribute('aria-pressed', String(card.getAttribute('aria-pressed') !== 'true'));
+          card.dataset.everOpened = '1';
+          const seen = document.querySelectorAll(`#${gridId} .contract-card[data-ever-opened="1"]`).length;
+          document.querySelector(`#${statusId}`).innerHTML = seen === total ? doneMsg : `<strong>${seen} of ${total} reviewed.</strong>${progressMsg}`;
+        });
+      });
+    }
+    setupFlip('dec-grid', 'dec-status', 6, '<strong>6 of 6 reviewed.</strong> Documented fact, engineering judgment and teaching simplification are different kinds of claim.', ' Flip every card to keep fact, judgment and simplification apart.');
+
+    document.querySelectorAll('#limits-ladder .ladder-rung').forEach((rung) => {
+      rung.addEventListener('click', () => {
+        const panel = document.querySelector(`#limits-ladder .ladder-panel[data-panel="${rung.dataset.rung}"]`);
+        const isOpen = rung.getAttribute('aria-expanded') === 'true';
+        rung.setAttribute('aria-expanded', String(!isOpen));
+        panel.classList.toggle('is-open', !isOpen);
+      });
+    });
+
+    function setupQuiz(id, statusId, answer, okMsg, badMsg) {
+      const options = [...document.querySelectorAll(`#${id} .quiz-option`)];
+      const status = document.querySelector(`#${statusId}`);
+      const initial = status.innerHTML;
+      options.forEach((opt) => opt.addEventListener('click', () => {
+        options.forEach((o) => o.removeAttribute('data-result'));
+        opt.setAttribute('data-result', opt.dataset.choice === answer ? 'correct' : 'incorrect');
+        status.innerHTML = opt.dataset.choice === answer ? okMsg : badMsg;
+      }));
+      document.querySelector(`#${id}-retry`).addEventListener('click', () => {
+        options.forEach((o) => { o.disabled = false; o.removeAttribute('data-result'); });
+        status.innerHTML = initial;
+        options[0].focus();
+      });
+    }
+    setupQuiz('cq', 'cq-status', 'B',
+      '<strong>Correct — B.</strong> It names the evidence (accepts an empty value), the consequence (violates the API contract) and a concrete next step (a rejection test).',
+      '<strong>Not yet.</strong> Identify an observed condition, its consequence and a next step. Try again; no other option has been marked.');
+    setupQuiz('quiz', 'quiz-status', 'B',
+      '<strong>Correct — B.</strong> A “Request changes” review will not prevent merging unless the relevant pull-request requirements are configured; admins may also bypass some requirements unless policy disables that.',
+      '<strong>Not yet.</strong> Separate what the reviewer records from what the host enforces. Which missing information would decide the outcome? Try again.');
+
+    /* ---------- Proposal pieces ---------- */
+    const attached = new Set();
+    function renderControls() {
+      document.querySelectorAll('#control-list button').forEach((btn) => btn.setAttribute('aria-pressed', String(attached.has(btn.dataset.control))));
+      document.querySelectorAll('#control-tags li').forEach((li) => li.classList.toggle('is-on', attached.has(li.textContent)));
+      document.querySelector('#control-count').textContent = `${attached.size} / 5`;
+      document.querySelector('#control-remark').textContent = attached.size === 5 ? 'Plan complete / evidence unverified' : 'Plan incomplete';
+      document.querySelector('#control-core').setAttribute('aria-label', `Proposal with ${attached.size} of five pieces attached`);
+      document.querySelector('#control-core h3').textContent = attached.size === 5 ? 'Now collect and inspect evidence' : 'Plan each piece';
+    }
+    document.querySelectorAll('#control-list button').forEach((btn) => btn.addEventListener('click', () => {
+      attached.has(btn.dataset.control) ? attached.delete(btn.dataset.control) : attached.add(btn.dataset.control);
+      renderControls();
+    }));
+    renderControls();
+
+    /* ---------- Proposal flow rail ---------- */
+    const flowDetails = {
+      commit: { title: 'The author owns the first explanation and the evidence', body: 'Edit local files, commit on a feature branch, and push. Git transports the commits to the host.', example: 'Nothing is decided yet: the commits exist, but nobody has been asked to accept them.' },
+      compare: { title: 'GitHub compares the branch with the base', body: 'The host stores the branch and compares it with base <span class="mono">main</span>. The selected base and head define the proposed delta.', example: 'A wrongly chosen base asks a different comparison question; swapping a three-dot comparison need not simply reverse its signs.' },
+      expose: { title: 'The pull request exposes the proposal', body: 'Intent, commits, diff and discussion are gathered in one shared place. Configured integrations may add checks.', example: 'A PR is a proposal to integrate a change — not a new Git object type.' },
+      inspect: { title: 'The reviewer tests the change against intent', body: 'Not just spelling: correctness, compatibility, security and operational behavior, and the claim made in the PR. Comments are leveled; a review is submitted with a decision.', example: 'Line comments can stay pending until the review is submitted.' },
+      respond: { title: 'The author responds with changes or explanation', body: 'If new commits are pushed, the diff the reviewer approved may no longer be the current diff.', example: 'With a stale-review rule configured, a code-changing push can dismiss the old approval.' },
+      gate: { title: 'Policy and configured checks decide whether merge is allowed', body: 'The merge method creates the accepted relationship between the proposal and the target branch. Record the merge commit or resulting SHA.', example: 'Record what this SHA identifies. Week 5 needs the actual application revision; a synthetic README SHA is not that input.' }
+    };
+    function renderFlow(key) {
+      const d = flowDetails[key];
+      if (!Object.hasOwn(flowDetails, key)) {
+        document.querySelector('#proposal-detail').textContent = 'Invalid stage: choose a named proposal step.';
+        return;
+      }
+      document.querySelectorAll('#flow-rail .stage-step').forEach((btn) => btn.setAttribute('aria-pressed', String(btn.dataset.proposal === key)));
+      document.querySelector('#proposal-detail').innerHTML = `<h3>${d.title}</h3><p>${d.body}</p><div class="example">${d.example}</div>`;
+    }
+    document.querySelectorAll('#flow-rail .stage-step').forEach((btn) => btn.addEventListener('click', () => renderFlow(btn.dataset.proposal)));
+    renderFlow('commit');
+
+    /* ---------- Decision record worksheet (not persisted) ---------- */
+    const worksheetInputs = [...document.querySelectorAll('#worksheet-grid input')];
+    function renderWorksheet() {
+      const filled = worksheetInputs.filter((i) => i.value.trim().length > 0).length;
+      document.querySelector('#worksheet-status').innerHTML = filled === worksheetInputs.length
+        ? `<strong>${filled} of ${filled} fields filled.</strong> A record like this makes the review boundary explicit before the work starts.`
+        : `<strong>${filled} of ${worksheetInputs.length} fields filled.</strong>`;
+    }
+    worksheetInputs.forEach((input) => input.addEventListener('input', renderWorksheet));
+    document.querySelector('#worksheet-clear').addEventListener('click', () => { worksheetInputs.forEach((i) => { i.value = ''; }); renderWorksheet(); });
+    renderWorksheet();
+
+    document.documentElement.classList.add("gh-ready");
+</script>
+</body>
+</html>
